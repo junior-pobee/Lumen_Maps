@@ -331,9 +331,11 @@ function updateAuthDialog() {
   const signedIn = Boolean(state.user);
   $("auth-title").textContent = signedIn ? "Your Lumen account" : state.authMode === "signup" ? "Create your account." : "Your world, saved.";
   $("auth-account-status").textContent = signedIn ? `Signed in as ${state.user.email || "your account"}. Your saved places sync across devices.` : "Sign in to sync saved places across your devices.";
-  $("auth-form").hidden = signedIn;
-  $("auth-switch").hidden = signedIn;
-  $("auth-signout").hidden = !signedIn;
+  for (const [id, visible] of [["auth-form", !signedIn], ["auth-switch", !signedIn], ["auth-signout", signedIn]]) {
+    const element = $(id);
+    element.hidden = !visible;
+    element.style.setProperty("display", visible ? (id === "auth-form" ? "grid" : "block") : "none", "important");
+  }
   $("auth-submit").textContent = state.authMode === "signup" ? "Create account" : "Sign in";
   $("auth-switch").textContent = state.authMode === "signup" ? "Already have an account? Sign in" : "New to Lumen Maps? Create account";
   $("auth-password").autocomplete = state.authMode === "signup" ? "new-password" : "current-password";
