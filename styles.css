@@ -14,3 +14,8 @@
 #auth-overlay .auth-dialog .auth-intro{font-size:12px!important;line-height:1.6!important;overflow-wrap:anywhere!important}
 #auth-overlay .auth-dialog .auth-message{overflow-wrap:anywhere!important}
 @media(max-width:680px){#auth-overlay{padding:14px!important}#auth-overlay .auth-dialog{width:min(440px,calc(100vw - 28px))!important;max-height:calc(100dvh - 28px)!important;padding:25px 20px!important;border-radius:18px!important}#auth-overlay .auth-dialog .auth-close{right:10px!important;top:8px!important}}
+
+#auth-overlay .auth-dialog form[hidden],#auth-overlay .auth-dialog button[hidden],#auth-overlay .auth-dialog [hidden=""],#auth-overlay .auth-dialog [hidden="hidden"]{display:none!important}
+#auth-overlay .auth-dialog form:not([hidden]){display:grid!important;grid-template-columns:minmax(0,1fr)!important}
+#auth-overlay .auth-dialog .auth-field{display:grid!important;grid-template-columns:minmax(0,1fr)!important}
+#auth-overlay .auth-dialog .auth-field input{width:100%!important;min-width:0!important}
