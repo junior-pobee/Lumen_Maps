@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id);
-const state = { map: null, marker: null, selected: null, routeLayer: "lumen-route", saved: [], layer: "standard", mode: "explore", userLocation: null, searchTimer: null };
+const state = { map: null, marker: null, selected: null, routeLayer: "lumen-route", saved: [], layer: "standard", mode: "explore", userLocation: null, searchTimer: null, geocodeQueue: Promise.resolve(), lastGeocodeAt: 0 };
 const standardStyle = {
   version: 8,
   sources: { base: { type: "raster", tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"], tileSize: 256, attribution: "© OpenStreetMap contributors" } },
@@ -80,12 +80,20 @@ function showSelected(place) {
   $("directions-card").classList.add("hidden");
   setStatus("Place selected");
 }
-async function geocode(query) {
-  const url = new URL("https://nominatim.openstreetmap.org/search");
-  url.search = new URLSearchParams({ q: query, format: "jsonv2", limit: "6", addressdetails: "1" });
-  const response = await fetch(url, { headers: { Accept: "application/json" } });
-  if (!response.ok) throw new Error("Place search is temporarily unavailable.");
-  return response.json();
+function geocode(query) {
+  const run = async () => {
+    const wait = Math.max(0, 1100 - (Date.now() - state.lastGeocodeAt));
+    if (wait) await new Promise(resolve => setTimeout(resolve, wait));
+    state.lastGeocodeAt = Date.now();
+    const url = new URL("https://nominatim.openstreetmap.org/search");
+    url.search = new URLSearchParams({ q: query, format: "jsonv2", limit: "6", addressdetails: "1" });
+    const response = await fetch(url, { headers: { Accept: "application/json" } });
+    if (!response.ok) throw new Error("Place search is temporarily unavailable.");
+    return response.json();
+  };
+  const task = state.geocodeQueue.then(run, run);
+  state.geocodeQueue = task.then(() => undefined, () => undefined);
+  return task;
 }
 function renderResults(items) {
   const box = $("search-results");
