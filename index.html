@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080b12">
+  <meta name="description" content="Lumen Maps — discover places and navigate possibilities.">
+  <title>Lumen Maps</title>
+  <link rel="preconnect" href="https://api.maptiler.com">
+  <link rel="preconnect" href="https://tile.openstreetmap.org">
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Lumen Maps home">
+        <span class="brand-mark"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M20 5.5 23.5 16.5 34.5 20 23.5 23.5 20 34.5 16.5 23.5 5.5 20 16.5 16.5Z" fill="currentColor"/><circle cx="20" cy="20" r="3" fill="#0b101a"/></svg></span>
+        <span class="brand-copy"><strong>LUMEN</strong><small>MAPS</small></span>
+      </a>
+      <div class="top-search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
+        <input id="search-input" type="search" placeholder="Search places, addresses, coordinates..." autocomplete="off" aria-label="Search places">
+        <kbd>↵</kbd>
+        <div class="search-results" id="search-results" role="listbox"></div>
+      </div>
+      <div class="top-actions">
+        <button class="icon-button" id="layers-button" aria-label="Map layers" title="Map layers"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg></button>
+        <button class="profile-button" id="profile-button" aria-label="Profile">EP</button>
+      </div>
+    </header>
+    <main class="workspace">
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-heading">
+          <div><span class="eyebrow">YOUR WORLD, CONNECTED</span><h1>Explore the world.</h1><p>Every destination begins with a discovery.</p></div>
+          <button class="mobile-close icon-button" id="close-sidebar" aria-label="Close menu">×</button>
+        </div>
+        <div class="quick-actions">
+          <button class="quick-action active" data-mode="explore"><span class="action-icon"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></span><span>Explore</span></button>
+          <button class="quick-action" data-mode="directions"><span class="action-icon"><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h4a4 4 0 0 0 4-4V8"/></svg></span><span>Directions</span></button>
+          <button class="quick-action" data-mode="saved"><span class="action-icon"><svg viewBox="0 0 24 24"><path d="M6 4.5A2.5 2.5 0 0 1 8.5 2h7A2.5 2.5 0 0 1 18 4.5V22l-6-4-6 4Z"/></svg></span><span>Saved</span></button>
+        </div>
+        <section class="panel-section" id="explore-panel">
+          <div class="section-title"><h2>Discover nearby</h2><button class="text-button" id="nearby-more">View map</button></div>
+          <div class="category-grid">
+            <button class="category-chip" data-category="restaurant"><span class="category-symbol">✳</span>Food</button>
+            <button class="category-chip" data-category="cafe"><span class="category-symbol">◉</span>Cafés</button>
+            <button class="category-chip" data-category="hotel"><span class="category-symbol">⌂</span>Hotels</button>
+            <button class="category-chip" data-category="hospital"><span class="category-symbol">＋</span>Health</button>
+            <button class="category-chip" data-category="fuel"><span class="category-symbol">◈</span>Fuel</button>
+            <button class="category-chip" data-category="supermarket"><span class="category-symbol">▦</span>Shops</button>
+          </div>
+        </section>
+        <section class="panel-section destination-section">
+          <div class="section-title"><h2>Start somewhere</h2><span class="live-dot">MAP LIVE</span></div>
+          <button class="destination-card" id="locate-card">
+            <span class="destination-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg></span>
+            <span><strong>My location</strong><small>Find where you are</small></span><span class="card-arrow">↗</span>
+          </button>
+          <button class="destination-card" id="world-card">
+            <span class="destination-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span>
+            <span><strong>Explore the globe</strong><small>See the bigger picture</small></span><span class="card-arrow">↗</span>
+          </button>
+        </section>
+        <section class="panel-section saved-section" id="saved-panel">
+          <div class="section-title"><h2>Your saved places</h2><span class="saved-count" id="saved-count">0</span></div>
+          <div id="saved-list" class="saved-list"><div class="empty-state">Places you save will appear here.</div></div>
+        </section>
+        <div class="sidebar-footer"><span class="status-indicator"></span> Mapping the world, one place at a time <span>·</span> <strong> LUMEN</strong></div>
+      </aside>
+      <section class="map-stage">
+        <div id="map" aria-label="Interactive world map"></div>
+        <div class="map-vignette"></div>
+        <button class="mobile-menu icon-button" id="open-sidebar" aria-label="Open menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+        <div class="map-status"><span class="status-indicator"></span><span id="map-status-text">WORLD VIEW</span><span class="status-divider"></span><span id="coordinates">0.0000°, 0.0000°</span></div>
+        <div class="map-controls">
+          <button class="map-control" id="locate-button" title="My location" aria-label="My location"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg></button>
+          <span class="control-divider"></span>
+          <button class="map-control" id="zoom-in" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+          <button class="map-control" id="zoom-out" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+          <span class="control-divider"></span>
+          <button class="map-control" id="compass-button" title="Reset bearing" aria-label="Reset bearing"><svg viewBox="0 0 24 24"><path d="m12 3 4 18-4-4-4 4 4-18Z"/></svg></button>
+        </div>
+        <div class="map-credit">© OpenStreetMap contributors · MapLibre</div>
+        <div class="place-preview hidden" id="place-preview">
+          <button class="preview-close" id="preview-close" aria-label="Close place details">×</button>
+          <span class="eyebrow">MAP LOCATION</span><h3 id="preview-title">Selected place</h3><p id="preview-description">Explore this location on the map.</p>
+          <div class="preview-actions"><button class="primary-button" id="directions-from-place">Directions <span>↗</span></button><button class="secondary-button" id="save-place">＋ Save</button></div>
+        </div>
+        <div class="directions-card hidden" id="directions-card">
+          <div class="directions-heading"><div><span class="eyebrow">ROUTE PLANNER</span><h3>Find your way.</h3></div><button class="preview-close" id="close-directions" aria-label="Close directions">×</button></div>
+          <label class="route-field"><span class="route-dot origin"></span><input id="origin-input" placeholder="Starting point" autocomplete="off"></label>
+          <label class="route-field"><span class="route-dot destination"></span><input id="destination-input" placeholder="Where to?" autocomplete="off"></label>
+          <button class="primary-button route-button" id="route-button">Find route <span>→</span></button>
+          <div id="route-summary" class="route-summary"></div>
+        </div>
+      </section>
+    </main>
+    <nav class="mobile-nav" aria-label="Main navigation">
+      <button class="mobile-nav-item active" data-mode="explore"><span>⌕</span>Explore</button>
+      <button class="mobile-nav-item" data-mode="directions"><span>⌁</span>Routes</button>
+      <button class="mobile-nav-item" data-mode="saved"><span>♧</span>Saved</button>
+    </nav>
+    <div class="toast" id="toast" role="status"></div>
+  </div>
+</body>
+</html>
