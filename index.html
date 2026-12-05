@@ -9,9 +9,9 @@
   <link rel="preconnect" href="https://api.maptiler.com">
   <link rel="preconnect" href="https://tile.openstreetmap.org">
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
-  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700;800&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet"><link rel="stylesheet" href="./lumen-glass.css?v=20261205-grey-satellite-v2">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="./lumen-glass.css?v=20261205-grok-controls-fullscreen-v3">
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" defer></script>
-  <script src="./app.js?v=20261205-grey-satellite-v2" defer></script>
+  <script src="./app.js?v=20261205-grok-controls-fullscreen-v3" defer></script>
 </head>
 <body>
   <div class="lumen-loader" id="lumen-loader" role="status" aria-label="Loading Lumen Maps"><img src="./grand-lumen-icon.svg" alt="Grand-Lumen"><span>GRAND-LUMEN</span></div>
@@ -79,7 +79,7 @@
           <button class="map-control" id="zoom-in" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
           <button class="map-control" id="zoom-out" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
           <span class="control-divider"></span>
-          <button class="map-control" id="compass-button" title="Reset bearing" aria-label="Reset bearing"><svg viewBox="0 0 24 24"><path d="m12 3 4 18-4-4-4 4 4-18Z"/></svg></button>
+          <button class="map-control" id="compass-button" title="Reset bearing" aria-label="Reset bearing"><svg viewBox="0 0 24 24"><path d="m12 3 4 18-4-4-4 4 4-18Z"/></svg></button><button class="map-control" id="expand-map" title="Expand map" aria-label="Expand map" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/></svg></button>
         </div>
         <div class="map-credit" id="map-credit">© OpenStreetMap contributors · MapLibre</div>
         <div class="place-preview hidden" id="place-preview">
