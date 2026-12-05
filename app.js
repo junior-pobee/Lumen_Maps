@@ -366,3 +366,75 @@ document.addEventListener("DOMContentLoaded", () => {
   initMap();
   window.addEventListener("resize", () => state.map?.resize());
 });
+
+function haversine(a,b) {
+  const rad=value=>value*Math.PI/180;
+  const dLat=rad(b[1]-a[1]),dLon=rad(b[0]-a[0]);
+  const x=Math.sin(dLat/2)**2+Math.cos(rad(a[1]))*Math.cos(rad(b[1]))*Math.sin(dLon/2)**2;
+  return 6371000*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
+}
+function polygonArea(points) {
+  let area=0;
+  const latitude=points.reduce((sum,point)=>sum+point[1],0)/points.length*Math.PI/180;
+  for(let i=0;i<points.length;i++){
+    const a=points[i],b=points[(i+1)%points.length];
+    area+=(b[0]-a[0])*Math.PI/180*(2+Math.sin(a[1]*Math.PI/180)+Math.sin(b[1]*Math.PI/180));
+  }
+  return Math.abs(area*6371000*6371000/2*Math.cos(latitude));
+}
+function clearMeasure() {
+  state.measureMarkers.forEach(marker=>marker.remove());
+  state.measureMarkers=[];
+  state.measurePoints=[];
+  state.measureMode=null;
+  $("measure-readout").classList.add("hidden");
+  document.querySelectorAll(".tool-chip").forEach(button=>button.classList.remove("active"));
+}
+function addMeasurePoint(point) {
+  state.measurePoints.push([point.lng,point.lat]);
+  state.measureMarkers.push(new maplibregl.Marker({color:"#d9c4a5"}).setLngLat(point).addTo(state.map));
+  const count=state.measurePoints.length;
+  let label=count+" points selected";
+  if(state.measureMode==="distance"&&count>1){
+    let metres=0;
+    for(let i=1;i<count;i++)metres+=haversine(state.measurePoints[i-1],state.measurePoints[i]);
+    label="Distance · "+(metres/1000).toFixed(2)+" km";
+  }
+  if(state.measureMode==="area"&&count>2)label="Estimated area · "+(polygonArea(state.measurePoints)/1000000).toFixed(3)+" km²";
+  $("measure-readout").textContent=label+" · tap map to add points";
+  $("measure-readout").classList.remove("hidden");
+}
+function activateMeasure(mode) {
+  clearMeasure();
+  state.measureMode=mode;
+  $("tool-hint").textContent=mode==="distance"?"Tap points along a route to measure distance.":"Tap at least three boundary points to estimate area.";
+  toast(mode==="distance"?"Distance measurement active.":"Area measurement active.");
+}
+async function toggleWeatherRadar() {
+  if(state.radarLayer){
+    if(state.map.getLayer("lumen-radar"))state.map.removeLayer("lumen-radar");
+    if(state.map.getSource("lumen-radar"))state.map.removeSource("lumen-radar");
+    state.radarLayer=false;
+    toast("Weather radar hidden.");
+    return;
+  }
+  try{
+    const response=await fetch("https://api.rainviewer.com/public/weather-maps.json");
+    if(!response.ok)throw new Error("Weather radar is temporarily unavailable.");
+    const data=await response.json();
+    const frame=data.radar&&data.radar.past&&data.radar.past.slice(-1)[0];
+    if(!frame)throw new Error("No recent radar frame is available.");
+    const tiles="https://tilecache.rainviewer.com"+frame.path+"/256/{z}/{x}/{y}/2/1_1.png";
+    state.map.addSource("lumen-radar",{type:"raster",tiles:[tiles],tileSize:256,attribution:"Weather radar © RainViewer"});
+    state.map.addLayer({id:"lumen-radar",type:"raster",source:"lumen-radar",paint:{"raster-opacity":0.68}});
+    state.radarLayer=true;
+    toast("Weather radar layer enabled.");
+  }catch(error){toast(error.message||"Weather radar is unavailable.");}
+}
+function shareMap() {
+  const center=state.map.getCenter();
+  const url=location.origin+location.pathname+"?lat="+center.lat.toFixed(5)+"&lon="+center.lng.toFixed(5)+"&zoom="+state.map.getZoom().toFixed(1);
+  if(navigator.share)navigator.share({title:"Lumen Maps location",url}).catch(()=>{});
+  else if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>toast("Map link copied."));
+  else toast("Sharing is not supported in this browser.");
+}
