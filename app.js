@@ -205,6 +205,7 @@ async function calculateRoute() {
   $("route-summary").textContent = "";
   try {
     const [origin, destination] = await Promise.all([resolvePoint(originText), resolvePoint(destinationText)]);
+    if (state.routeProfile !== "driving") throw new Error("Walking and cycling routes need a separate routing provider. The connected public service currently supports driving only.");
     const coords = `${origin.lon},${origin.lat};${destination.lon},${destination.lat}`;
     const response = await fetch(`https://router.project-osrm.org/route/v1/${state.routeProfile}/${coords}?overview=full&geometries=geojson&steps=true`);
     if (!response.ok) throw new Error("The routing service is unavailable.");
@@ -219,7 +220,9 @@ async function calculateRoute() {
     state.map.fitBounds(bounds, { padding: { top: 110, bottom: 100, left: 65, right: 65 }, maxZoom: 15, duration: 1000 });
     const km = (route.distance / 1000).toFixed(1);
     const minutes = Math.round(route.duration / 60);
-    $("route-summary").textContent = `${km} km · about ${minutes} min by ${state.routeProfile}. Estimated route from the available routing service.`;
+    const steps = route.legs?.[0]?.steps || [];
+    const guidance = steps.slice(0, 7).map((step, index) => `${index + 1}. ${step.name || "Continue"} · ${(step.distance / 1000).toFixed(1)} km`).join("\\n");
+    $("route-summary").textContent = `${km} km · about ${minutes} min by car.\\n${guidance}`;
     setStatus("Route displayed");
   } catch (error) {
     $("route-summary").textContent = error.message || "Route planning failed.";
