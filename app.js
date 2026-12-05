@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
 const state = { map: null, marker: null, selected: null, routeLayer: "lumen-route", saved: [], layer: "realistic", mode: "explore", userLocation: null, searchTimer: null, geocodeQueue: Promise.resolve(), lastGeocodeAt: 0, routeProfile: "driving", measureMode: null, measurePoints: [], measureMarkers: [], radarLayer: false, terrain: false };
-function savedStorageKey() { return "lumen-maps-saved-v2"; }
+function savedStorageKey() { return "lumen-maps-saved"; }
 function persistSaved() {
   localStorage.setItem("lumen-maps-saved", JSON.stringify(state.saved));
 }
@@ -351,7 +351,7 @@ function bindEvents() {
   $("preview-close").addEventListener("click", () => $("place-preview").classList.add("hidden"));
   $("close-directions").addEventListener("click", () => $("directions-card").classList.add("hidden"));
   $("route-button").addEventListener("click", calculateRoute);
-  $("nearby-more").addEventListener("click", () => toast("Move the map to an area, then choose a nearby category."));
+
   $("world-card").addEventListener("click", () => state.map.flyTo({ center: [0, 20], zoom: 2.5, pitch: 0, bearing: 0, duration: 1200 }));
   $("open-sidebar").addEventListener("click", () => $("sidebar").classList.add("open"));
   $("close-sidebar").addEventListener("click", () => $("sidebar").classList.remove("open"));
@@ -449,7 +449,7 @@ document.addEventListener("DOMContentLoaded", () => {
   $("share-map").addEventListener("click", shareMap);
   $("coordinates-tool").addEventListener("click", () => { const point=state.map.getCenter(); toast(point.lat.toFixed(5)+"°, "+point.lng.toFixed(5)+"°"); });
   $("terrain-view").addEventListener("click", () => { state.terrain=!state.terrain; state.map.easeTo({pitch:state.terrain?65:48,duration:650}); toast(state.terrain?"3D perspective enabled. Elevation data is not connected yet.":"Map perspective reset."); });
-  $("satellite-view").addEventListener("click", () => toast("Satellite imagery needs a licensed imagery source. It is not connected yet."));
+  $("satellite-view").addEventListener("click", () => setRasterView("satellite"));
   $("offline-info").addEventListener("click", () => toast("Offline region downloads need tile storage and provider licensing. Not available in this static build yet."));
   $("traffic-info").addEventListener("click", () => toast("Live traffic and road incidents need a licensed traffic-data provider. Not connected yet."));
   $("route-profile").addEventListener("change", event => { state.routeProfile=event.target.value; });
@@ -460,3 +460,24 @@ document.addEventListener("DOMContentLoaded", () => {
     if(Number.isFinite(lat)&&Number.isFinite(lon))state.map.once("load",()=>state.map.flyTo({center:[lon,lat],zoom:Number.isFinite(zoom)?zoom:13}));
   }
 });
+
+function setRasterView(kind) {
+  const definitions = {
+    satellite: {
+      version: 8,
+      sources: { imagery: { type: "raster", tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"], tileSize: 256, attribution: "Imagery © Esri, Maxar, Earthstar Geographics and contributors" } },
+      layers: [{ id: "imagery", type: "raster", source: "imagery" }]
+    },
+    terrain: {
+      version: 8,
+      sources: { topo: { type: "raster", tiles: ["https://tile.opentopomap.org/{z}/{x}/{y}.png"], tileSize: 256, attribution: "Map data © OpenStreetMap contributors, SRTM | Map style © OpenTopoMap" } },
+      layers: [{ id: "topo", type: "raster", source: "topo" }]
+    }
+  };
+  state.layer = kind;
+  state.map.setStyle(definitions[kind]);
+  state.map.easeTo({ pitch: kind === "terrain" ? 35 : 0, bearing: 0, duration: 550 });
+  $("map-status-text").textContent = kind === "terrain" ? "TOPOGRAPHIC VIEW" : "SATELLITE IMAGERY";
+  $("map-credit").textContent = kind === "terrain" ? "© OpenStreetMap · OpenTopoMap · SRTM" : "Imagery © Esri and contributors";
+  toast(kind === "terrain" ? "Topographic layer enabled." : "Satellite imagery enabled.");
+}
