@@ -9,9 +9,9 @@
   <link rel="preconnect" href="https://api.maptiler.com">
   <link rel="preconnect" href="https://tile.openstreetmap.org">
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
-  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700;800&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet"><link rel="stylesheet" href="./lumen-glass.css?v=20261205-interior-glass-v3">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700;800&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet"><link rel="stylesheet" href="./lumen-glass.css?v=20261206-feature-expansion-v4">
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" defer></script>
-  <script src="./app.js?v=20261206-interior-glass-rebuild2" defer></script>
+  <script src="./app.js?v=20261206-feature-expansion-v4" defer></script>
 </head>
 <body>
   <div class="app-shell">
@@ -47,7 +47,7 @@
             <button class="category-chip" data-category="hotel"><span class="category-symbol">⌂</span>Hotels</button>
             <button class="category-chip" data-category="hospital"><span class="category-symbol">＋</span>Health</button>
             <button class="category-chip" data-category="fuel"><span class="category-symbol">◈</span>Fuel</button>
-            <button class="category-chip" data-category="supermarket"><span class="category-symbol">▦</span>Shops</button>
+            <button class="category-chip" data-category="supermarket"><span class="category-symbol">▦</span>Shops</button><button class="category-chip" data-category="school"><span class="category-symbol">⌂</span>Schools</button><button class="category-chip" data-category="bank"><span class="category-symbol">◇</span>Banks</button><button class="category-chip" data-category="police"><span class="category-symbol">✧</span>Police</button><button class="category-chip" data-category="museum"><span class="category-symbol">▤</span>Culture</button><button class="category-chip" data-category="attraction"><span class="category-symbol">✦</span>Attractions</button><button class="category-chip" data-category="pharmacy"><span class="category-symbol">＋</span>Pharmacy</button>
           </div>
         </section>
         <section class="panel-section destination-section">
@@ -61,7 +61,7 @@
             <span><strong>Explore the globe</strong><small>See the bigger picture</small></span><span class="card-arrow">↗</span>
           </button>
         </section>
-        <section class="panel-section saved-section" id="saved-panel">
+        <section class="panel-section tools-section"><div class="section-title"><h2>Map intelligence</h2><span class="live-dot">TOOLS</span></div><div class="tool-grid"><button class="tool-chip" id="measure-distance">Measure distance</button><button class="tool-chip" id="measure-area">Measure area</button><button class="tool-chip" id="weather-layer">Weather radar</button><button class="tool-chip" id="terrain-view">3D terrain</button><button class="tool-chip" id="satellite-view">Satellite</button><button class="tool-chip" id="share-map">Share map</button><button class="tool-chip" id="offline-info">Offline maps</button><button class="tool-chip" id="traffic-info">Traffic</button><button class="tool-chip" id="coordinates-tool">Coordinates</button><button class="tool-chip" id="clear-measure">Clear tools</button></div><p class="tool-hint" id="tool-hint">Measure, explore map layers and share a location.</p></section><section class="panel-section saved-section" id="saved-panel">
           <div class="section-title"><h2>Your saved places</h2><span class="saved-count" id="saved-count">0</span></div>
           <div id="saved-list" class="saved-list"><div class="empty-state">Places you save will appear here.</div></div>
         </section>
@@ -69,7 +69,7 @@
       </aside>
       <section class="map-stage">
         <div id="map" aria-label="Interactive world map"></div>
-        <div class="map-vignette"></div>
+        <div class="map-vignette"></div><div class="measure-readout hidden" id="measure-readout"></div>
         <button class="mobile-menu icon-button" id="open-sidebar" aria-label="Open menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
         <div class="map-status"><span class="status-indicator"></span><span id="map-status-text">WORLD VIEW</span><span class="status-divider"></span><span id="coordinates">0.0000°, 0.0000°</span></div>
         <div class="map-controls">
@@ -89,7 +89,7 @@
         <div class="directions-card hidden" id="directions-card">
           <div class="directions-heading"><div><span class="eyebrow">ROUTE PLANNER</span><h3>Find your way.</h3></div><button class="preview-close" id="close-directions" aria-label="Close directions">×</button></div>
           <label class="route-field"><span class="route-dot origin"></span><input id="origin-input" placeholder="Starting point" autocomplete="off"></label>
-          <label class="route-field"><span class="route-dot destination"></span><input id="destination-input" placeholder="Where to?" autocomplete="off"></label>
+          <label class="route-field"><span class="route-dot destination"></span><input id="destination-input" placeholder="Where to?" autocomplete="off"></label><label class="route-mode-field"><span>Travel mode</span><select id="route-profile"><option value="driving">Driving</option><option value="cycling">Cycling</option><option value="walking">Walking</option></select></label>
           <button class="primary-button route-button" id="route-button">Find route <span>→</span></button>
           <div id="route-summary" class="route-summary"></div>
         </div>
