@@ -382,6 +382,8 @@ async function syncSavedPlaces() {
     state.saved = [...cloudPlaces, ...localOnly];
     persistSaved();
     renderSaved();
+  } catch {
+    toast("Saved places could not sync right now. Your device copy is safe.");
   } finally {
     state.syncInProgress = false;
   }
