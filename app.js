@@ -283,6 +283,7 @@ function toggleLayer() {
   state.layer = state.layer === "standard" ? "dark" : "standard";
   state.map.setStyle(state.layer === "dark" ? darkStyle : standardStyle);
   $("layers-button").title = state.layer === "dark" ? "Switch to standard map" : "Switch to dark map";
+  $("map-credit").textContent = state.layer === "dark" ? "© OpenStreetMap contributors · © CARTO · MapLibre" : "© OpenStreetMap contributors · MapLibre";
   toast(state.layer === "dark" ? "Dark map layer enabled." : "Standard map layer enabled.");
 }
 function bindEvents() {
