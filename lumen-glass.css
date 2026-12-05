@@ -163,3 +163,41 @@ html,body{background:#e8ebee;color:#27313a}
 @media(max-width:900px){.sidebar{background:rgba(249,250,251,.88)}}
 @media(max-width:680px){.sidebar{background:rgba(248,250,251,.94);box-shadow:0 18px 46px rgba(38,50,60,.18)}.mobile-menu{border-color:rgba(255,255,255,.8);background:rgba(248,250,251,.9);color:#34414b;box-shadow:0 5px 18px rgba(39,52,62,.14)}.mobile-menu svg{stroke:#34414b}.mobile-close{border-color:rgba(78,90,101,.16);background:#fff;color:#34414b}.map-controls{background:rgba(248,250,251,.9)}.map-status{background:rgba(248,250,251,.9)}}
 @media(prefers-reduced-motion:reduce){.app-shell::before{animation:none}.category-chip,.destination-card,.tool-chip{transition:none}}
+
+:root{font-family:"Inter",sans-serif}
+html,body,button,input,select{font-family:"Inter",sans-serif}
+.brand-copy strong,.brand-copy small,.eyebrow,.section-title h2,.sidebar-heading h1,.place-preview h3,.directions-heading h3{font-family:"Inter",sans-serif}
+.brand-copy strong{font-weight:900;letter-spacing:.13em}
+.sidebar-heading h1{font-size:clamp(32px,3.2vw,43px);font-weight:900;letter-spacing:-.055em;line-height:1.04}
+.eyebrow,.section-title h2{font-weight:800;letter-spacing:.08em}
+.top-search input,.quick-action,.category-chip,.destination-card,.tool-chip,.map-control,.view-option,.primary-button,.secondary-button,.route-field input,.route-mode-field,.mobile-nav-item{font-family:"Inter",sans-serif;font-weight:700}
+.top-search input{font-size:15px}
+.category-chip,.tool-chip{font-size:12px}
+.destination-card strong{font-size:13px}
+.destination-card small{font-size:11px}
+.map-controls{gap:8px;padding:9px;border:1px solid rgba(255,255,255,.58);border-radius:28px;background:rgba(42,48,54,.76);box-shadow:0 14px 36px rgba(28,38,47,.24),inset 0 1px rgba(255,255,255,.32);backdrop-filter:blur(24px) saturate(145%);-webkit-backdrop-filter:blur(24px) saturate(145%)}
+.map-control{width:43px;height:43px;border:1px solid rgba(255,255,255,.2);border-radius:50%;background:rgba(255,255,255,.11);color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.12),inset 0 1px rgba(255,255,255,.2);transition:background .2s ease,transform .2s ease,box-shadow .2s ease}
+.map-control svg{width:20px;height:20px;stroke-width:1.9}
+.map-control:hover{background:rgba(255,255,255,.25);transform:translateY(-1px);box-shadow:0 7px 17px rgba(0,0,0,.18)}
+.control-divider{height:1px;margin:1px 6px;background:rgba(255,255,255,.25)}
+body.map-expanded-active{overflow:hidden}
+body.map-expanded-active .topbar,body.map-expanded-active .sidebar,body.map-expanded-active .mobile-nav{display:none!important}
+body.map-expanded-active .app-shell{position:fixed;inset:0;width:100vw;height:100dvh;min-height:0;padding:0;background:#dfe3e7}
+body.map-expanded-active .workspace{position:fixed;inset:0;width:100vw;height:100dvh;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+body.map-expanded-active .map-stage{position:fixed;inset:0;width:100vw;height:100dvh;border:0;border-radius:0;box-shadow:none;z-index:9999}
+body.map-expanded-active .map-controls{top:18px;right:18px}
+body.map-expanded-active .map-status{top:18px;left:18px}
+body.map-expanded-active .map-credit{right:16px;bottom:14px}
+body.map-expanded-active .place-preview,body.map-expanded-active .directions-card{bottom:18px;left:18px;max-height:calc(100dvh - 110px)}
+body.map-expanded-active .measure-readout{top:75px;left:18px}
+@media(max-width:680px){
+  .map-controls{right:10px;bottom:78px;top:auto;gap:7px;padding:7px;border-radius:25px}
+  .map-control{width:39px;height:39px}
+  .map-control svg{width:18px;height:18px}
+  .control-divider{margin:0 5px}
+  body.map-expanded-active .map-controls{top:12px;right:12px;bottom:auto}
+  body.map-expanded-active .map-status{top:12px;left:12px;max-width:calc(100% - 90px)}
+  body.map-expanded-active .place-preview,body.map-expanded-active .directions-card{left:10px;right:10px;bottom:12px;width:auto;max-height:48dvh}
+  body.map-expanded-active .map-credit{right:8px;bottom:7px;max-width:calc(100% - 16px)}
+}
+@media(prefers-reduced-motion:reduce){.map-control{transition:none}}
