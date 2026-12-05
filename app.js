@@ -484,3 +484,11 @@ function setRasterView(kind) {
   $("map-credit").textContent = kind === "terrain" ? "© OpenStreetMap · OpenTopoMap · SRTM" : "Imagery © Esri and contributors";
   toast(kind === "terrain" ? "Topographic layer enabled." : "Satellite imagery enabled.");
 }
+
+window.setTimeout(() => {
+  const loader = document.getElementById("lumen-loader");
+  if (loader) {
+    loader.classList.add("is-hidden");
+    window.setTimeout(() => loader.remove(), 400);
+  }
+}, 1400);
