@@ -1,0 +1,324 @@
+const $ = id => document.getElementById(id);
+const state = { map: null, marker: null, selected: null, routeLayer: "lumen-route", saved: [], layer: "standard", mode: "explore", userLocation: null, searchTimer: null };
+const standardStyle = {
+  version: 8,
+  sources: { base: { type: "raster", tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"], tileSize: 256, attribution: "© OpenStreetMap contributors" } },
+  layers: [{ id: "base", type: "raster", source: "base", minzoom: 0, maxzoom: 19 }]
+};
+const darkStyle = {
+  version: 8,
+  sources: { base: { type: "raster", tiles: ["https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"], tileSize: 256, attribution: "© OpenStreetMap contributors © CARTO" } },
+  layers: [{ id: "base", type: "raster", source: "base", minzoom: 0, maxzoom: 19 }]
+};
+function toast(message) {
+  const node = $("toast");
+  node.textContent = message;
+  node.classList.add("show");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => node.classList.remove("show"), 2800);
+}
+function setStatus(value) {
+  $("map-status-text").textContent = value.toUpperCase();
+}
+function initMap() {
+  if (!window.maplibregl) {
+    toast("The map library could not load. Check your connection and refresh.");
+    return;
+  }
+  state.map = new maplibregl.Map({
+    container: "map",
+    style: standardStyle,
+    center: [0, 18],
+    zoom: 2.7,
+    minZoom: 1.5,
+    maxZoom: 19,
+    attributionControl: true,
+    cooperativeGestures: true
+  });
+  state.map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-left");
+  state.map.on("load", () => {
+    setStatus("World view");
+    state.map.resize();
+  });
+  state.map.on("mousemove", event => {
+    const { lng, lat } = event.lngLat;
+    $("coordinates").textContent = `${lat.toFixed(4)}°, ${lng.toFixed(4)}°`;
+  });
+  state.map.on("click", event => {
+    if (event.originalEvent.target.closest(".maplibregl-marker")) return;
+    showSelected({
+      name: "Selected coordinates",
+      display_name: `${event.lngLat.lat.toFixed(5)}, ${event.lngLat.lng.toFixed(5)}`,
+      lat: event.lngLat.lat,
+      lon: event.lngLat.lng
+    });
+  });
+}
+function makeMarker(color = "#c1ceff") {
+  const element = document.createElement("div");
+  element.style.width = "17px";
+  element.style.height = "17px";
+  element.style.borderRadius = "50%";
+  element.style.background = color;
+  element.style.border = "4px solid rgba(255,255,255,.95)";
+  element.style.boxShadow = "0 0 0 7px rgba(174,193,255,.2),0 4px 16px rgba(0,0,0,.45)";
+  return element;
+}
+function setMarker(place, color) {
+  if (state.marker) state.marker.remove();
+  state.marker = new maplibregl.Marker({ element: makeMarker(color), anchor: "center" })
+    .setLngLat([Number(place.lon), Number(place.lat)])
+    .addTo(state.map);
+}
+function showSelected(place) {
+  state.selected = place;
+  setMarker(place);
+  state.map.flyTo({ center: [Number(place.lon), Number(place.lat)], zoom: Math.max(state.map.getZoom(), 13), speed: 1.15, curve: 1.35 });
+  $("preview-title").textContent = place.name || place.display_name || "Selected place";
+  $("preview-description").textContent = place.display_name || "Coordinates selected on the map.";
+  $("place-preview").classList.remove("hidden");
+  $("directions-card").classList.add("hidden");
+  setStatus("Place selected");
+}
+async function geocode(query) {
+  const url = new URL("https://nominatim.openstreetmap.org/search");
+  url.search = new URLSearchParams({ q: query, format: "jsonv2", limit: "6", addressdetails: "1" });
+  const response = await fetch(url, { headers: { Accept: "application/json" } });
+  if (!response.ok) throw new Error("Place search is temporarily unavailable.");
+  return response.json();
+}
+function renderResults(items) {
+  const box = $("search-results");
+  box.replaceChildren();
+  if (!items.length) {
+    box.innerHTML = '<div class="search-empty">No matching places found. Try another search.</div>';
+    box.classList.add("visible");
+    return;
+  }
+  items.forEach(item => {
+    const button = document.createElement("button");
+    button.className = "search-result";
+    button.type = "button";
+    button.innerHTML = '<span class="result-pin">⌖</span><span class="result-copy"><strong></strong><small></small></span>';
+    button.querySelector("strong").textContent = item.name || item.display_name.split(",")[0];
+    button.querySelector("small").textContent = item.display_name;
+    button.addEventListener("click", () => {
+      $("search-input").value = item.name || item.display_name.split(",")[0];
+      box.classList.remove("visible");
+      showSelected(item);
+    });
+    box.append(button);
+  });
+  box.classList.add("visible");
+}
+async function searchPlaces(query) {
+  try {
+    const results = await geocode(query);
+    renderResults(results);
+  } catch (error) {
+    renderResults([]);
+    toast(error.message || "Search could not be completed.");
+  }
+}
+function locateUser() {
+  if (!navigator.geolocation) {
+    toast("Location services are not available in this browser.");
+    return;
+  }
+  toast("Finding your location…");
+  navigator.geolocation.getCurrentPosition(position => {
+    const place = {
+      name: "My location",
+      display_name: "Your current position",
+      lat: position.coords.latitude,
+      lon: position.coords.longitude
+    };
+    state.userLocation = place;
+    state.map.flyTo({ center: [Number(place.lon), Number(place.lat)], zoom: 15, speed: 1.25 });
+    setMarker(place, "#7ed7b3");
+    setStatus("Your location");
+    $("place-preview").classList.add("hidden");
+    toast("Your location is on the map.");
+  }, error => {
+    const message = error.code === 1 ? "Allow location access in your browser to use this feature." : "Your location could not be determined right now.";
+    toast(message);
+  }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
+}
+function openDirections(place) {
+  $("directions-card").classList.remove("hidden");
+  $("place-preview").classList.add("hidden");
+  if (place) $("destination-input").value = place.display_name || place.name || "";
+  if (state.userLocation && !$("origin-input").value) $("origin-input").value = "My location";
+  setStatus("Route planner");
+}
+function clearRoute() {
+  if (state.map.getLayer(state.routeLayer)) state.map.removeLayer(state.routeLayer);
+  if (state.map.getSource(state.routeLayer)) state.map.removeSource(state.routeLayer);
+}
+async function resolvePoint(value) {
+  if (value.trim().toLowerCase() === "my location" && state.userLocation) return state.userLocation;
+  const items = await geocode(value);
+  if (!items.length) throw new Error(`We couldn't find "${value}".`);
+  return items[0];
+}
+async function calculateRoute() {
+  const originText = $("origin-input").value.trim();
+  const destinationText = $("destination-input").value.trim();
+  if (!originText || !destinationText) {
+    toast("Enter both a starting point and a destination.");
+    return;
+  }
+  const button = $("route-button");
+  button.disabled = true;
+  button.textContent = "Planning route…";
+  $("route-summary").textContent = "";
+  try {
+    const [origin, destination] = await Promise.all([resolvePoint(originText), resolvePoint(destinationText)]);
+    const coords = `${origin.lon},${origin.lat};${destination.lon},${destination.lat}`;
+    const response = await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=true`);
+    if (!response.ok) throw new Error("The routing service is unavailable.");
+    const data = await response.json();
+    if (data.code !== "Ok" || !data.routes?.length) throw new Error("No driving route was found for these locations.");
+    const route = data.routes[0];
+    clearRoute();
+    state.map.addSource(state.routeLayer, { type: "geojson", data: { type: "Feature", properties: {}, geometry: route.geometry } });
+    state.map.addLayer({ id: state.routeLayer, type: "line", source: state.routeLayer, layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#9eafff", "line-width": 5, "line-opacity": .95 } });
+    const bounds = new maplibregl.LngLatBounds();
+    route.geometry.coordinates.forEach(point => bounds.extend(point));
+    state.map.fitBounds(bounds, { padding: { top: 110, bottom: 100, left: 65, right: 65 }, maxZoom: 15, duration: 1000 });
+    const km = (route.distance / 1000).toFixed(1);
+    const minutes = Math.round(route.duration / 60);
+    $("route-summary").textContent = `${km} km · about ${minutes} min by car. Estimated route from the available routing service.`;
+    setStatus("Route displayed");
+  } catch (error) {
+    $("route-summary").textContent = error.message || "Route planning failed.";
+    toast(error.message || "Route planning failed.");
+  } finally {
+    button.disabled = false;
+    button.innerHTML = 'Find route <span>→</span>';
+  }
+}
+function loadSaved() {
+  try {
+    state.saved = JSON.parse(localStorage.getItem("lumen-maps-saved") || "[]");
+  } catch {
+    state.saved = [];
+  }
+  renderSaved();
+}
+function saveSelected() {
+  if (!state.selected) return;
+  const exists = state.saved.some(place => place.display_name === state.selected.display_name);
+  if (exists) {
+    toast("This place is already saved.");
+    return;
+  }
+  state.saved.unshift({ name: state.selected.name || "Saved place", display_name: state.selected.display_name, lat: state.selected.lat, lon: state.selected.lon });
+  localStorage.setItem("lumen-maps-saved", JSON.stringify(state.saved));
+  renderSaved();
+  toast("Place saved on this device.");
+}
+function renderSaved() {
+  $("saved-count").textContent = String(state.saved.length);
+  const list = $("saved-list");
+  list.replaceChildren();
+  if (!state.saved.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty-state";
+    empty.textContent = "Places you save will appear here.";
+    list.append(empty);
+    return;
+  }
+  state.saved.forEach((place, index) => {
+    const row = document.createElement("div");
+    row.className = "saved-place";
+    const name = document.createElement("span");
+    name.textContent = place.name;
+    const open = document.createElement("button");
+    open.textContent = "Open ↗";
+    open.addEventListener("click", () => showSelected(place));
+    const remove = document.createElement("button");
+    remove.textContent = "×";
+    remove.setAttribute("aria-label", "Remove saved place");
+    remove.addEventListener("click", () => {
+      state.saved.splice(index, 1);
+      localStorage.setItem("lumen-maps-saved", JSON.stringify(state.saved));
+      renderSaved();
+    });
+    row.append(name, open, remove);
+    list.append(row);
+  });
+}
+function setMode(mode) {
+  state.mode = mode;
+  document.querySelectorAll("[data-mode]").forEach(button => button.classList.toggle("active", button.dataset.mode === mode));
+  $("saved-panel").classList.toggle("visible", mode === "saved");
+  if (mode === "directions") openDirections();
+  if (mode === "explore") {
+    $("directions-card").classList.add("hidden");
+    $("place-preview").classList.add("hidden");
+  }
+  if (mode === "saved") {
+    $("directions-card").classList.add("hidden");
+    $("place-preview").classList.add("hidden");
+  }
+  $("sidebar").classList.remove("open");
+}
+function findNearby(category) {
+  const center = state.map.getCenter();
+  const label = category.replaceAll("_", " ");
+  $("search-input").value = `${label} near ${center.lat.toFixed(4)}, ${center.lng.toFixed(4)}`;
+  searchPlaces(`${label} near ${center.lat.toFixed(4)}, ${center.lng.toFixed(4)}`);
+  toast(`Searching for nearby ${label}…`);
+}
+function toggleLayer() {
+  state.layer = state.layer === "standard" ? "dark" : "standard";
+  state.map.setStyle(state.layer === "dark" ? darkStyle : standardStyle);
+  $("layers-button").title = state.layer === "dark" ? "Switch to standard map" : "Switch to dark map";
+  toast(state.layer === "dark" ? "Dark map layer enabled." : "Standard map layer enabled.");
+}
+function bindEvents() {
+  $("search-input").addEventListener("input", event => {
+    clearTimeout(state.searchTimer);
+    const query = event.target.value.trim();
+    if (query.length < 3) {
+      $("search-results").classList.remove("visible");
+      return;
+    }
+    state.searchTimer = setTimeout(() => searchPlaces(query), 550);
+  });
+  $("search-input").addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+      const query = event.target.value.trim();
+      if (query.length >= 2) searchPlaces(query);
+    }
+    if (event.key === "Escape") $("search-results").classList.remove("visible");
+  });
+  document.addEventListener("click", event => {
+    if (!event.target.closest(".top-search")) $("search-results").classList.remove("visible");
+  });
+  $("locate-button").addEventListener("click", locateUser);
+  $("locate-card").addEventListener("click", locateUser);
+  $("zoom-in").addEventListener("click", () => state.map.zoomIn({ duration: 300 }));
+  $("zoom-out").addEventListener("click", () => state.map.zoomOut({ duration: 300 }));
+  $("compass-button").addEventListener("click", () => state.map.easeTo({ bearing: 0, pitch: 0, duration: 500 }));
+  $("layers-button").addEventListener("click", toggleLayer);
+  $("directions-from-place").addEventListener("click", () => openDirections(state.selected));
+  $("save-place").addEventListener("click", saveSelected);
+  $("preview-close").addEventListener("click", () => $("place-preview").classList.add("hidden"));
+  $("close-directions").addEventListener("click", () => $("directions-card").classList.add("hidden"));
+  $("route-button").addEventListener("click", calculateRoute);
+  $("nearby-more").addEventListener("click", () => toast("Move the map to an area, then choose a nearby category."));
+  $("world-card").addEventListener("click", () => state.map.flyTo({ center: [0, 20], zoom: 2.5, pitch: 0, bearing: 0, duration: 1200 }));
+  $("open-sidebar").addEventListener("click", () => $("sidebar").classList.add("open"));
+  $("close-sidebar").addEventListener("click", () => $("sidebar").classList.remove("open"));
+  $("profile-button").addEventListener("click", () => toast("Your Lumen account space is coming in a future update."));
+  document.querySelectorAll("[data-mode]").forEach(button => button.addEventListener("click", () => setMode(button.dataset.mode)));
+  document.querySelectorAll("[data-category]").forEach(button => button.addEventListener("click", () => findNearby(button.dataset.category)));
+}
+document.addEventListener("DOMContentLoaded", () => {
+  bindEvents();
+  loadSaved();
+  initMap();
+  window.addEventListener("resize", () => state.map?.resize());
+});
