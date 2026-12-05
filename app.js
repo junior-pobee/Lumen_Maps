@@ -221,8 +221,8 @@ async function calculateRoute() {
     const km = (route.distance / 1000).toFixed(1);
     const minutes = Math.round(route.duration / 60);
     const steps = route.legs?.[0]?.steps || [];
-    const guidance = steps.slice(0, 7).map((step, index) => `${index + 1}. ${step.name || "Continue"} · ${(step.distance / 1000).toFixed(1)} km`).join("\\n");
-    $("route-summary").textContent = `${km} km · about ${minutes} min by car.\\n${guidance}`;
+    const guidance = steps.slice(0, 7).map((step, index) => `${index + 1}. ${step.name || "Continue"} · ${(step.distance / 1000).toFixed(1)} km`).join("\n");
+    $("route-summary").textContent = `${km} km · about ${minutes} min by car.\n${guidance}`;
     setStatus("Route displayed");
   } catch (error) {
     $("route-summary").textContent = error.message || "Route planning failed.";
