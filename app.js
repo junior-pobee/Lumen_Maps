@@ -351,6 +351,22 @@ function setMapView(view) {
     $("map-credit").textContent = "Imagery © Esri · Roads & place labels © OpenFreeMap · MapLibre";
   }
 }
+function toggleExpandedMap(force) {
+  const expanded = typeof force === "boolean" ? force : !document.body.classList.contains("map-expanded-active");
+  document.body.classList.toggle("map-expanded-active", expanded);
+  const button = $("expand-map");
+  button.setAttribute("aria-pressed", String(expanded));
+  button.setAttribute("aria-label", expanded ? "Exit expanded map" : "Expand map");
+  button.title = expanded ? "Exit expanded map" : "Expand map";
+  button.innerHTML = expanded
+    ? '<svg viewBox="0 0 24 24"><path d="M8 8H3v5M16 8h5v5M3 11l6-6M21 11l-6-6M8 16H3v-5M16 16h5v-5M3 13l6 6M21 13l-6 6"/></svg>'
+    : '<svg viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/></svg>';
+  requestAnimationFrame(() => state.map?.resize());
+  window.setTimeout(() => state.map?.resize(), 220);
+  if (expanded) setStatus("Expanded map view");
+  else if (state.map) setStatus(state.layer === "globe" ? "Global globe" : "Satellite city view");
+}
+
 function bindEvents() {
   $("search-input").addEventListener("input", event => {
     clearTimeout(state.searchTimer);
@@ -376,6 +392,10 @@ function bindEvents() {
   $("zoom-in").addEventListener("click", () => state.map.zoomIn({ duration: 300 }));
   $("zoom-out").addEventListener("click", () => state.map.zoomOut({ duration: 300 }));
   $("compass-button").addEventListener("click", () => state.map.easeTo({ bearing: 0, pitch: 0, duration: 500 }));
+  $("expand-map").addEventListener("click", toggleExpandedMap);
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && document.body.classList.contains("map-expanded-active")) toggleExpandedMap(false);
+  });
   $("directions-from-place").addEventListener("click", () => openDirections(state.selected));
   $("save-place").addEventListener("click", saveSelected);
   $("preview-close").addEventListener("click", () => $("place-preview").classList.add("hidden"));
