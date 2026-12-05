@@ -1,5 +1,13 @@
 const $ = id => document.getElementById(id);
-const state = { map: null, marker: null, selected: null, routeLayer: "lumen-route", saved: [], layer: "standard", mode: "explore", userLocation: null, searchTimer: null, geocodeQueue: Promise.resolve(), lastGeocodeAt: 0 };
+const state = { map: null, marker: null, selected: null, routeLayer: "lumen-route", saved: [], layer: "standard", mode: "explore", userLocation: null, searchTimer: null, geocodeQueue: Promise.resolve(), lastGeocodeAt: 0, supabase: null, user: null, authMode: "signin", syncInProgress: false };
+const SUPABASE_URL = "https://rzscnbieokanffsivacd.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Ip0xFdbbCrmHuuMx3mJETw_7b-ZYIfE";
+function savedStorageKey() {
+  return state.user ? `lumen-maps-saved:${state.user.id}` : "lumen-maps-saved";
+}
+function persistSaved() {
+  localStorage.setItem(savedStorageKey(), JSON.stringify(state.saved));
+}
 const standardStyle = {
   version: 8,
   sources: { base: { type: "raster", tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"], tileSize: 256, attribution: "© OpenStreetMap contributors" } },
@@ -208,22 +216,41 @@ async function calculateRoute() {
 }
 function loadSaved() {
   try {
-    state.saved = JSON.parse(localStorage.getItem("lumen-maps-saved") || "[]");
+    state.saved = JSON.parse(localStorage.getItem(savedStorageKey()) || "[]");
   } catch {
     state.saved = [];
   }
   renderSaved();
 }
-function saveSelected() {
+async function saveSelected() {
   if (!state.selected) return;
   const exists = state.saved.some(place => place.display_name === state.selected.display_name);
   if (exists) {
     toast("This place is already saved.");
     return;
   }
-  state.saved.unshift({ name: state.selected.name || "Saved place", display_name: state.selected.display_name, lat: state.selected.lat, lon: state.selected.lon });
-  localStorage.setItem("lumen-maps-saved", JSON.stringify(state.saved));
+  const place = { name: state.selected.name || "Saved place", display_name: state.selected.display_name, lat: Number(state.selected.lat), lon: Number(state.selected.lon) };
+  state.saved.unshift(place);
+  persistSaved();
   renderSaved();
+  if (state.supabase && state.user) {
+    const { data, error } = await state.supabase.from("lumen_maps_saved_places").insert({
+      user_id: state.user.id,
+      place_name: place.name,
+      display_name: place.display_name,
+      latitude: place.lat,
+      longitude: place.lon
+    }).select("id").single();
+    if (error && error.code !== "23505") {
+      toast("Saved on this device. Cloud sync will retry when available.");
+      return;
+    }
+    if (data?.id) place.cloudId = data.id;
+    persistSaved();
+    renderSaved();
+    toast("Place saved to your Lumen account.");
+    return;
+  }
   toast("Place saved on this device.");
 }
 function renderSaved() {
@@ -248,9 +275,17 @@ function renderSaved() {
     const remove = document.createElement("button");
     remove.textContent = "×";
     remove.setAttribute("aria-label", "Remove saved place");
-    remove.addEventListener("click", () => {
+    remove.addEventListener("click", async () => {
+      const place = state.saved[index];
+      if (place.cloudId && state.supabase && state.user) {
+        const { error } = await state.supabase.from("lumen_maps_saved_places").delete().eq("id", place.cloudId);
+        if (error) {
+          toast("Could not remove this saved place from your account.");
+          return;
+        }
+      }
       state.saved.splice(index, 1);
-      localStorage.setItem("lumen-maps-saved", JSON.stringify(state.saved));
+      persistSaved();
       renderSaved();
     });
     row.append(name, open, remove);
@@ -286,6 +321,138 @@ function toggleLayer() {
   $("map-credit").textContent = state.layer === "dark" ? "© OpenStreetMap contributors · © CARTO · MapLibre" : "© OpenStreetMap contributors · MapLibre";
   toast(state.layer === "dark" ? "Dark map layer enabled." : "Standard map layer enabled.");
 }
+
+function updateProfileButton() {
+  const email = state.user?.email || "";
+  $("profile-button").textContent = email ? email.slice(0, 1).toUpperCase() : "EP";
+  $("profile-button").setAttribute("aria-label", state.user ? "Account settings" : "Sign in");
+}
+function updateAuthDialog() {
+  const signedIn = Boolean(state.user);
+  $("auth-title").textContent = signedIn ? "Your Lumen account" : state.authMode === "signup" ? "Create your account." : "Your world, saved.";
+  $("auth-account-status").textContent = signedIn ? `Signed in as ${state.user.email || "your account"}. Your saved places sync across devices.` : "Sign in to sync saved places across your devices.";
+  $("auth-form").classList.toggle("hidden", signedIn);
+  $("auth-switch").classList.toggle("hidden", signedIn);
+  $("auth-signout").classList.toggle("hidden", !signedIn);
+  $("auth-submit").textContent = state.authMode === "signup" ? "Create account" : "Sign in";
+  $("auth-switch").textContent = state.authMode === "signup" ? "Already have an account? Sign in" : "New to Lumen Maps? Create account";
+  $("auth-password").autocomplete = state.authMode === "signup" ? "new-password" : "current-password";
+}
+function openAuthDialog() {
+  $("auth-message").textContent = "";
+  updateAuthDialog();
+  $("auth-overlay").classList.remove("hidden");
+}
+function closeAuthDialog() {
+  $("auth-overlay").classList.add("hidden");
+}
+async function syncSavedPlaces() {
+  if (!state.supabase || !state.user || state.syncInProgress) return;
+  state.syncInProgress = true;
+  try {
+    const { data: remote, error } = await state.supabase.from("lumen_maps_saved_places").select("id,place_name,display_name,latitude,longitude,created_at").order("created_at", { ascending: false });
+    if (error) {
+      toast("Your account is signed in, but saved places could not sync.");
+      return;
+    }
+    const remoteNames = new Set((remote || []).map(place => place.display_name));
+    const pending = state.saved.filter(place => !remoteNames.has(place.display_name));
+    if (pending.length) {
+      const rows = pending.map(place => ({
+        user_id: state.user.id,
+        place_name: place.name || "Saved place",
+        display_name: place.display_name,
+        latitude: Number(place.lat),
+        longitude: Number(place.lon)
+      }));
+      const { error: insertError } = await state.supabase.from("lumen_maps_saved_places").insert(rows);
+      if (insertError && insertError.code !== "23505") toast("Some saved places are still waiting to sync.");
+    }
+    const { data: latest, error: latestError } = await state.supabase.from("lumen_maps_saved_places").select("id,place_name,display_name,latitude,longitude,created_at").order("created_at", { ascending: false });
+    const cloudRows = latestError ? remote || [] : latest || [];
+    const cloudPlaces = cloudRows.map(place => ({
+      name: place.place_name,
+      display_name: place.display_name,
+      lat: Number(place.latitude),
+      lon: Number(place.longitude),
+      cloudId: place.id
+    }));
+    const cloudNames = new Set(cloudPlaces.map(place => place.display_name));
+    const localOnly = state.saved.filter(place => !cloudNames.has(place.display_name));
+    state.saved = [...cloudPlaces, ...localOnly];
+    persistSaved();
+    renderSaved();
+  } finally {
+    state.syncInProgress = false;
+  }
+}
+async function initializeAuth() {
+  if (!window.supabase?.createClient) {
+    loadSaved();
+    updateProfileButton();
+    return;
+  }
+  state.supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+  const { data, error } = await state.supabase.auth.getSession();
+  if (!error) state.user = data.session?.user || null;
+  loadSaved();
+  updateProfileButton();
+  state.supabase.auth.onAuthStateChange((event, session) => {
+    state.user = session?.user || null;
+    loadSaved();
+    updateProfileButton();
+    updateAuthDialog();
+    if (state.user) Promise.resolve().then(syncSavedPlaces);
+  });
+  if (state.user) await syncSavedPlaces();
+}
+async function submitAuth(event) {
+  event.preventDefault();
+  if (!state.supabase) {
+    $("auth-message").textContent = "Account services are temporarily unavailable. Please refresh and try again.";
+    return;
+  }
+  const email = $("auth-email").value.trim();
+  const password = $("auth-password").value;
+  const submit = $("auth-submit");
+  submit.disabled = true;
+  $("auth-message").textContent = state.authMode === "signup" ? "Creating your account…" : "Signing you in…";
+  try {
+    const result = state.authMode === "signup"
+      ? await state.supabase.auth.signUp({ email, password })
+      : await state.supabase.auth.signInWithPassword({ email, password });
+    if (result.error) throw result.error;
+    if (state.authMode === "signup" && !result.data.session) {
+      $("auth-message").textContent = "Check your email for a confirmation link, then return here to sign in.";
+      return;
+    }
+    state.user = result.data.user || result.data.session?.user || null;
+    loadSaved();
+    updateProfileButton();
+    updateAuthDialog();
+    if (state.user) await syncSavedPlaces();
+    $("auth-message").textContent = state.user ? "Your account is ready. Saved places will sync across devices." : "Account request completed.";
+  } catch (error) {
+    $("auth-message").textContent = error.message || "We could not complete that account request.";
+  } finally {
+    submit.disabled = false;
+  }
+}
+async function signOut() {
+  if (!state.supabase) return;
+  const { error } = await state.supabase.auth.signOut();
+  if (error) {
+    $("auth-message").textContent = error.message || "Sign out failed.";
+    return;
+  }
+  state.user = null;
+  loadSaved();
+  updateProfileButton();
+  updateAuthDialog();
+  closeAuthDialog();
+  toast("You have signed out.");
+}
+
 function bindEvents() {
   $("search-input").addEventListener("input", event => {
     clearTimeout(state.searchTimer);
@@ -321,13 +488,27 @@ function bindEvents() {
   $("world-card").addEventListener("click", () => state.map.flyTo({ center: [0, 20], zoom: 2.5, pitch: 0, bearing: 0, duration: 1200 }));
   $("open-sidebar").addEventListener("click", () => $("sidebar").classList.add("open"));
   $("close-sidebar").addEventListener("click", () => $("sidebar").classList.remove("open"));
-  $("profile-button").addEventListener("click", () => toast("Your Lumen account space is coming in a future update."));
+  $("profile-button").addEventListener("click", openAuthDialog);
+  $("auth-close").addEventListener("click", closeAuthDialog);
+  $("auth-overlay").addEventListener("click", event => {
+    if (event.target.id === "auth-overlay") closeAuthDialog();
+  });
+  $("auth-form").addEventListener("submit", submitAuth);
+  $("auth-switch").addEventListener("click", () => {
+    state.authMode = state.authMode === "signin" ? "signup" : "signin";
+    $("auth-message").textContent = "";
+    updateAuthDialog();
+  });
+  $("auth-signout").addEventListener("click", signOut);
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") closeAuthDialog();
+  });
   document.querySelectorAll("[data-mode]").forEach(button => button.addEventListener("click", () => setMode(button.dataset.mode)));
   document.querySelectorAll("[data-category]").forEach(button => button.addEventListener("click", () => findNearby(button.dataset.category)));
 }
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
   bindEvents();
-  loadSaved();
+  await initializeAuth();
   initMap();
   window.addEventListener("resize", () => state.map?.resize());
 });
