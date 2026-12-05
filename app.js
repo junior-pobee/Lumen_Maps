@@ -438,3 +438,25 @@ function shareMap() {
   else if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>toast("Map link copied."));
   else toast("Sharing is not supported in this browser.");
 }
+
+
+document.addEventListener("DOMContentLoaded", () => {
+  $("nearby-more").addEventListener("click", () => { $("explore-panel").scrollIntoView({behavior:"smooth",block:"start"}); toast("Choose a category to search around the map centre."); });
+  $("measure-distance").addEventListener("click", () => activateMeasure("distance"));
+  $("measure-area").addEventListener("click", () => activateMeasure("area"));
+  $("clear-measure").addEventListener("click", clearMeasure);
+  $("weather-layer").addEventListener("click", toggleWeatherRadar);
+  $("share-map").addEventListener("click", shareMap);
+  $("coordinates-tool").addEventListener("click", () => { const point=state.map.getCenter(); toast(point.lat.toFixed(5)+"°, "+point.lng.toFixed(5)+"°"); });
+  $("terrain-view").addEventListener("click", () => { state.terrain=!state.terrain; state.map.easeTo({pitch:state.terrain?65:48,duration:650}); toast(state.terrain?"3D perspective enabled. Elevation data is not connected yet.":"Map perspective reset."); });
+  $("satellite-view").addEventListener("click", () => toast("Satellite imagery needs a licensed imagery source. It is not connected yet."));
+  $("offline-info").addEventListener("click", () => toast("Offline region downloads need tile storage and provider licensing. Not available in this static build yet."));
+  $("traffic-info").addEventListener("click", () => toast("Live traffic and road incidents need a licensed traffic-data provider. Not connected yet."));
+  $("route-profile").addEventListener("change", event => { state.routeProfile=event.target.value; });
+  $("nearby-more").addEventListener("click", () => $("explore-panel").scrollIntoView({behavior:"smooth",block:"start"}));
+  const params=new URLSearchParams(location.search);
+  if(params.has("lat")&&params.has("lon")){
+    const lat=Number(params.get("lat")),lon=Number(params.get("lon")),zoom=Number(params.get("zoom"));
+    if(Number.isFinite(lat)&&Number.isFinite(lon))state.map.once("load",()=>state.map.flyTo({center:[lon,lat],zoom:Number.isFinite(zoom)?zoom:13}));
+  }
+});
