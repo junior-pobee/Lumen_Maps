@@ -42,12 +42,12 @@ function initMap() {
   });
   state.map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-left");
   state.map.on("load", () => {
-    setStatus("Realistic city view");
-    addBuildingExtrusions();
+    setStatus("Satellite city view");
+    applySatelliteBase();
     state.map.resize();
   });
   state.map.on("style.load", () => {
-    if (state.layer === "realistic") addBuildingExtrusions();
+    if (state.layer === "realistic") applySatelliteBase();
   });
   state.map.on("mousemove", event => {
     const { lng, lat } = event.lngLat;
@@ -62,6 +62,33 @@ function initMap() {
       lat: event.lngLat.lat,
       lon: event.lngLat.lng
     });
+  });
+}
+function applySatelliteBase() {
+  if (!state.map || state.layer !== "realistic" || !state.map.isStyleLoaded()) return;
+  const layers = state.map.getStyle()?.layers || [];
+  if (!state.map.getSource("lumen-satellite-source")) {
+    state.map.addSource("lumen-satellite-source", {
+      type: "raster",
+      tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+      tileSize: 256,
+      maxzoom: 19,
+      attribution: "Imagery © Esri, Maxar, Earthstar Geographics and contributors"
+    });
+  }
+  if (!state.map.getLayer("lumen-satellite-base")) {
+    const firstLayer = layers[0]?.id;
+    state.map.addLayer({
+      id: "lumen-satellite-base",
+      type: "raster",
+      source: "lumen-satellite-source",
+      paint: { "raster-opacity": 1, "raster-fade-duration": 250 }
+    }, firstLayer);
+  }
+  state.map.getStyle().layers.forEach(layer => {
+    if (layer.type === "background" || layer.type === "fill" || layer.type === "fill-extrusion") {
+      state.map.setLayoutProperty(layer.id, "visibility", "none");
+    }
   });
 }
 function addBuildingExtrusions() {
@@ -320,8 +347,8 @@ function setMapView(view) {
     state.map.setStyle(realisticStyle);
     state.map.setProjection({ type: "mercator" });
     state.map.easeTo({ center: state.userLocation ? [state.userLocation.lon, state.userLocation.lat] : [0, 18], zoom: state.userLocation ? 14.5 : 2.7, pitch: 48, bearing: -12, duration: 1100 });
-    $("map-status-text").textContent = "REALISTIC MAP";
-    $("map-credit").textContent = "© OpenStreetMap contributors · OpenFreeMap · MapLibre";
+    $("map-status-text").textContent = "SATELLITE CITY VIEW";
+    $("map-credit").textContent = "Imagery © Esri · Roads & place labels © OpenFreeMap · MapLibre";
   }
 }
 function bindEvents() {
@@ -465,24 +492,28 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 function setRasterView(kind) {
-  const definitions = {
-    satellite: {
-      version: 8,
-      sources: { imagery: { type: "raster", tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"], tileSize: 256, attribution: "Imagery © Esri, Maxar, Earthstar Geographics and contributors" } },
-      layers: [{ id: "imagery", type: "raster", source: "imagery" }]
-    },
-    terrain: {
-      version: 8,
-      sources: { topo: { type: "raster", tiles: ["https://tile.opentopomap.org/{z}/{x}/{y}.png"], tileSize: 256, attribution: "Map data © OpenStreetMap contributors, SRTM | Map style © OpenTopoMap" } },
-      layers: [{ id: "topo", type: "raster", source: "topo" }]
-    }
-  };
-  state.layer = kind;
-  state.map.setStyle(definitions[kind]);
-  state.map.easeTo({ pitch: kind === "terrain" ? 35 : 0, bearing: 0, duration: 550 });
-  $("map-status-text").textContent = kind === "terrain" ? "TOPOGRAPHIC VIEW" : "SATELLITE IMAGERY";
-  $("map-credit").textContent = kind === "terrain" ? "© OpenStreetMap · OpenTopoMap · SRTM" : "Imagery © Esri and contributors";
-  toast(kind === "terrain" ? "Topographic layer enabled." : "Satellite imagery enabled.");
+  if (kind === "satellite") {
+    state.layer = "realistic";
+    $("view-globe").classList.remove("active");
+    $("view-city").classList.add("active");
+    state.map.setStyle(realisticStyle);
+    state.map.setProjection({ type: "mercator" });
+    state.map.easeTo({ pitch: 48, bearing: -12, duration: 550 });
+    $("map-status-text").textContent = "SATELLITE CITY VIEW";
+    $("map-credit").textContent = "Imagery © Esri · Roads & place labels © OpenFreeMap · MapLibre";
+    toast("Satellite imagery with road and place overlays enabled.");
+    return;
+  }
+  state.layer = "terrain";
+  state.map.setStyle({
+    version: 8,
+    sources: { topo: { type: "raster", tiles: ["https://tile.opentopomap.org/{z}/{x}/{y}.png"], tileSize: 256, attribution: "Map data © OpenStreetMap contributors, SRTM | Map style © OpenTopoMap" } },
+    layers: [{ id: "topo", type: "raster", source: "topo" }]
+  });
+  state.map.easeTo({ pitch: 35, bearing: 0, duration: 550 });
+  $("map-status-text").textContent = "TOPOGRAPHIC VIEW";
+  $("map-credit").textContent = "© OpenStreetMap · OpenTopoMap · SRTM";
+  toast("Topographic layer enabled.");
 }
 
 window.setTimeout(() => {
