@@ -23,7 +23,7 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
 :root{font-family:'DM Sans',sans-serif;color:#fff;--text:#fff;--muted:rgba(255,255,255,.68);--line:rgba(255,255,255,.22);--glass:rgba(35,40,47,.52);--accent:#e4edf5;--accent-2:#c8d9e6}
 html,body{min-width:320px;background:#17191d}body{overflow:hidden}.app-shell{position:relative;isolation:isolate;height:100dvh;min-height:540px;padding:0;background:#17191d;overflow:hidden}
-.app-shell:before{content:"";position:fixed;inset:0;z-index:-4;background:url("https://assets2.chatbotsplace.com/images/0_0-26690-2.webp") center/cover no-repeat;transform:scale(1.035);animation:mapAtmosphere 28s ease-in-out infinite alternate}
+.app-shell:before{content:"";position:fixed;inset:0;z-index:-4;background:url("https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=2400&q=88") center/cover no-repeat;transform:scale(1.035);animation:mapAtmosphere 28s ease-in-out infinite alternate}
 .app-shell:after{content:"";position:fixed;inset:0;z-index:-3;pointer-events:none;background:linear-gradient(115deg,rgba(12,16,22,.5),rgba(13,17,22,.26) 48%,rgba(13,17,22,.5)),rgba(15,18,23,.2);backdrop-filter:saturate(.82)}
 @keyframes mapAtmosphere{to{transform:scale(1.09) translate3d(-1%,.6%,0)}}
 .topbar{position:absolute;top:17px;left:50%;transform:translateX(-50%);width:calc(100% - 44px);max-width:1500px;height:76px;padding:0 24px;border:1px solid rgba(255,255,255,.3);border-radius:23px;background:rgba(34,39,45,.55);box-shadow:0 18px 55px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.22);backdrop-filter:blur(30px) saturate(135%);z-index:20}
@@ -95,7 +95,7 @@ html,body{background:#aaa39a}
 @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700;800&family=UnifrakturCook:wght@700&display=swap');
 :root{font-family:'DM Sans',sans-serif;--text:#fff;--muted:rgba(255,255,255,.76);--line:rgba(255,255,255,.24);--glass:rgba(42,43,43,.55);--accent:#f0e7dc;--accent-2:#d4c7b8;color-scheme:dark}
 html,body{background:#242321}
-.app-shell{position:relative;isolation:isolate;background:linear-gradient(115deg,rgba(13,17,20,.12),rgba(13,17,20,.28)),url("https://assets2.chatbotsplace.com/images/0_0-26690-2.webp") center center/cover fixed no-repeat!important}
+.app-shell{position:relative;isolation:isolate;background:linear-gradient(115deg,rgba(13,17,20,.12),rgba(13,17,20,.28)),url("https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=2400&q=88") center center/cover fixed no-repeat!important}
 .app-shell:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(110deg,rgba(17,20,22,.12),rgba(17,20,22,.3) 55%,rgba(17,20,22,.12));backdrop-filter:saturate(.9) brightness(.9)}
 .app-shell:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 40%,transparent 35%,rgba(13,15,17,.16) 100%)}
 .topbar{background:rgba(55,55,53,.46)!important;border:1px solid rgba(255,255,255,.3)!important;border-radius:22px!important;backdrop-filter:blur(30px) saturate(145%)!important;box-shadow:0 18px 55px rgba(15,13,11,.18),inset 0 1px rgba(255,255,255,.2)!important}
