@@ -9,10 +9,9 @@
   <link rel="preconnect" href="https://api.maptiler.com">
   <link rel="preconnect" href="https://tile.openstreetmap.org">
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=20261205-accountfix2">
+  <link rel="stylesheet" href="./styles.css?v=20261205-atmosphere1">
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js" defer></script>
-  <script src="./app.js?v=20261205-accountfix2" defer></script>
+  <script src="./app.js?v=20261205-atmosphere1" defer></script>
 </head>
 <body>
   <div class="app-shell">
@@ -27,10 +26,7 @@
         <kbd>↵</kbd>
         <div class="search-results" id="search-results" role="listbox"></div>
       </div>
-      <div class="top-actions">
-        <button class="icon-button" id="layers-button" aria-label="Map layers" title="Map layers"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg></button>
-        <button class="profile-button" id="profile-button" aria-label="Profile">EP</button>
-      </div>
+      <div class="top-actions"><div class="map-view-switch" role="group" aria-label="Map appearance"><button class="view-option" id="view-globe" type="button"><span class="view-glyph globe-glyph"></span><span>Globe</span></button><button class="view-option active" id="view-city" type="button"><span class="view-glyph city-glyph"></span><span>Realistic</span></button></div></div>
     </header>
     <main class="workspace">
       <aside class="sidebar" id="sidebar">
@@ -104,22 +100,6 @@
       <button class="mobile-nav-item" data-mode="directions"><span>⌁</span>Routes</button>
       <button class="mobile-nav-item" data-mode="saved"><span>♧</span>Saved</button>
     </nav>
-    <div class="auth-overlay hidden" id="auth-overlay" role="dialog" aria-modal="true" aria-labelledby="auth-title">
-      <section class="auth-dialog">
-        <button class="auth-close" id="auth-close" type="button" aria-label="Close account dialog">×</button>
-        <span class="eyebrow">YOUR LUMEN ACCOUNT</span>
-        <h2 id="auth-title">Your world, saved.</h2>
-        <p class="auth-intro" id="auth-account-status">Sign in to sync saved places across your devices.</p>
-        <form id="auth-form">
-          <label class="auth-field"><span>Email address</span><input id="auth-email" type="email" autocomplete="email" placeholder="you@example.com" required></label>
-          <label class="auth-field"><span>Password</span><input id="auth-password" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters" required></label>
-          <button class="primary-button auth-submit" id="auth-submit" type="submit">Sign in</button>
-        </form>
-        <button class="auth-switch" id="auth-switch" type="button">New to Lumen Maps? Create account</button>
-        <button class="secondary-button auth-signout hidden" id="auth-signout" type="button">Sign out</button>
-        <p class="auth-message" id="auth-message" role="status"></p>
-      </section>
-    </div>
     <div class="toast" id="toast" role="status"></div>
   </div>
 </body>
