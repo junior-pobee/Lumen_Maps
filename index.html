@@ -4,14 +4,30 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#e8ebee">
+  <meta name="application-name" content="Lumen Maps">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Lumen Maps">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="description" content="Lumen Maps — discover places and navigate possibilities.">
   <title>Lumen Maps</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/grand-lumen-192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="./icons/grand-lumen-512.png">
+  <link rel="apple-touch-icon" href="./icons/grand-lumen-192.png">
   <link rel="preconnect" href="https://api.maptiler.com">
   <link rel="preconnect" href="https://tile.openstreetmap.org">
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="./lumen-glass.css?v=20261205-grok-controls-fullscreen-v3">
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" defer></script>
   <script src="./app.js?v=20261205-grok-controls-fullscreen-v3" defer></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js", { scope: "./" }).catch(() => {});
+      });
+    }
+  </script>
 </head>
 <body>
   <div class="lumen-loader" id="lumen-loader" role="status" aria-label="Loading Lumen Maps"><img src="./grand-lumen-icon.svg" alt="Grand-Lumen"><span>GRAND-LUMEN</span></div>
