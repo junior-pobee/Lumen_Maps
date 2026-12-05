@@ -81,7 +81,7 @@ button{cursor:pointer;color:inherit}
 .map-credit{position:absolute;right:10px;bottom:10px;max-width:calc(100% - 20px);padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:rgba(43,42,40,.72);backdrop-filter:blur(15px);color:#fff;font-size:8px}
 .place-preview,.directions-card{position:absolute;left:15px;bottom:15px;width:min(340px,calc(100% - 30px));max-height:calc(100% - 90px);overflow:auto;padding:19px;border:1px solid var(--line);border-radius:18px;background:rgba(52,50,47,.84);backdrop-filter:blur(25px);box-shadow:0 18px 50px rgba(0,0,0,.26)}
 .place-preview h3,.directions-heading h3{margin:8px 0 10px;font-family:"Cinzel",serif;font-size:19px;font-weight:800}
-.place-preview p,.route-summary{font-size:12px;line-height:1.55;color:rgba(255,255,255,.8)}
+.place-preview p,.route-summary{font-size:12px;line-height:1.55;white-space:pre-line;color:rgba(255,255,255,.8)}
 .preview-close{float:right;width:30px;height:30px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.12);color:#fff;font-size:18px}
 .preview-actions{display:flex;gap:8px;margin-top:13px}
 .primary-button,.secondary-button{min-height:39px;padding:9px 13px;border-radius:10px;font-size:11px;font-weight:800}
