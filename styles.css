@@ -90,3 +90,48 @@ html,body{background:#aaa39a}
 @media(max-width:760px){.app-shell{background-attachment:scroll}.topbar{height:auto;min-height:74px;flex-basis:auto;padding:10px 14px;background:rgba(50,49,47,.6);gap:10px}.workspace{margin:8px 8px 9px;border-radius:24px}.sidebar{background:rgba(53,52,50,.91);border:1px solid rgba(255,255,255,.22);box-shadow:0 18px 55px rgba(0,0,0,.3)}.map-stage{border-radius:0}.map-status{top:12px;right:10px;left:auto}.mobile-menu{top:12px;left:10px;background:rgba(52,51,49,.78);border-color:rgba(255,255,255,.25)}.map-controls{right:10px;bottom:82px;top:auto;background:rgba(52,51,49,.78)}.map-credit{bottom:73px}.mobile-nav{bottom:8px;left:8px;right:8px}.place-preview,.directions-card{background:rgba(53,52,50,.92)}}
 @media(min-width:761px){.sidebar{border-radius:0}.map-stage{border-radius:0}}
 @media(prefers-reduced-motion:no-preference){.workspace{animation:glass-arrive .8s cubic-bezier(.2,.75,.25,1) both}.topbar{animation:glass-arrive .65s ease both}@keyframes glass-arrive{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}}
+
+
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700;800&family=UnifrakturCook:wght@700&display=swap');
+:root{font-family:'DM Sans',sans-serif;--text:#fff;--muted:rgba(255,255,255,.76);--line:rgba(255,255,255,.24);--glass:rgba(42,43,43,.55);--accent:#f0e7dc;--accent-2:#d4c7b8;color-scheme:dark}
+html,body{background:#242321}
+.app-shell{position:relative;isolation:isolate;background:linear-gradient(115deg,rgba(13,17,20,.12),rgba(13,17,20,.28)),url("https://assets2.chatbotsplace.com/images/0_0-26690-2.webp") center center/cover fixed no-repeat!important}
+.app-shell:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(110deg,rgba(17,20,22,.12),rgba(17,20,22,.3) 55%,rgba(17,20,22,.12));backdrop-filter:saturate(.9) brightness(.9)}
+.app-shell:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 40%,transparent 35%,rgba(13,15,17,.16) 100%)}
+.topbar{background:rgba(55,55,53,.46)!important;border:1px solid rgba(255,255,255,.3)!important;border-radius:22px!important;backdrop-filter:blur(30px) saturate(145%)!important;box-shadow:0 18px 55px rgba(15,13,11,.18),inset 0 1px rgba(255,255,255,.2)!important}
+.brand-copy strong{font-family:'Cinzel',serif;font-weight:800;letter-spacing:.24em;font-size:16px}
+.brand-copy small{font-family:'Cinzel',serif;font-weight:700;letter-spacing:.32em}
+.workspace{background:rgba(54,54,52,.43)!important;border:1px solid rgba(255,255,255,.34)!important;border-radius:30px!important;backdrop-filter:blur(25px) saturate(135%)!important;box-shadow:0 28px 90px rgba(18,16,14,.25),inset 0 1px rgba(255,255,255,.24)!important}
+.sidebar{background:linear-gradient(155deg,rgba(68,67,64,.67),rgba(43,44,43,.58))!important;border-right:1px solid rgba(255,255,255,.2)!important;backdrop-filter:blur(32px) saturate(135%)!important}
+.eyebrow,.sidebar-heading h1,.section-title h2,.place-preview h3,.directions-heading h3{font-family:'Cinzel',serif;font-weight:800;letter-spacing:.025em}
+.sidebar-heading h1{font-size:30px!important;line-height:1.22!important;letter-spacing:.01em!important}
+.sidebar-heading p{font-size:14px!important;line-height:1.65!important;color:rgba(255,255,255,.78)!important}
+.eyebrow{font-size:10px!important;letter-spacing:.2em!important;color:#eee5da!important}
+.quick-action,.category-chip,.destination-card,.mobile-nav-item{font-size:12px!important;font-weight:600}
+.quick-actions,.category-chip,.destination-card,.saved-place{background:rgba(255,255,255,.105)!important;border-color:rgba(255,255,255,.2)!important;backdrop-filter:blur(18px)}
+.quick-action.active{background:rgba(255,255,255,.2)!important}
+.section-title h2{font-size:14px!important}
+.category-symbol{font-size:21px!important}
+.destination-card strong{font-size:13px!important}
+.destination-card small{font-size:11px!important}
+.top-search{background:rgba(255,255,255,.13)!important;border-color:rgba(255,255,255,.29)!important}
+.top-search input{font-size:15px!important}
+.top-search input::placeholder{color:rgba(255,255,255,.75)!important}
+.map-stage{background:rgba(30,34,37,.15)!important}
+#map{background:rgba(30,34,37,.12)!important}
+.map-status,.map-controls,.place-preview,.directions-card,.search-results,.mobile-nav{background:rgba(48,49,47,.66)!important;border:1px solid rgba(255,255,255,.28)!important;backdrop-filter:blur(28px) saturate(140%)!important;box-shadow:0 18px 55px rgba(15,13,11,.2),inset 0 1px rgba(255,255,255,.14)!important}
+.map-control{color:#fff}
+.map-view-switch{background:rgba(48,49,47,.66)!important;border-color:rgba(255,255,255,.28)!important;backdrop-filter:blur(24px)!important}
+.view-option.active{background:rgba(255,255,255,.2)!important}
+.map-credit{background:rgba(38,39,38,.68)!important;border-radius:9px;padding:7px 10px;backdrop-filter:blur(15px)}
+.primary-button{background:#eee8df!important;color:#272522!important;border-color:rgba(255,255,255,.8)!important;font-weight:800!important}
+.secondary-button{background:rgba(255,255,255,.13)!important;color:#fff!important}
+.place-preview h3,.directions-heading h3{font-size:21px!important}
+.place-preview p,.route-summary{font-size:13px!important;color:rgba(255,255,255,.8)!important}
+.search-result{min-height:54px}
+.result-copy strong{font-size:13px!important}.result-copy small{font-size:11px!important}
+.sidebar-footer{font-size:10px!important}
+.toast{background:rgba(48,49,47,.9)!important;backdrop-filter:blur(24px)!important}
+@media(max-width:760px){.app-shell{background-attachment:scroll!important}.topbar{background:rgba(54,54,52,.58)!important}.workspace{background:rgba(55,55,53,.38)!important;border-radius:24px!important}.sidebar{background:rgba(52,52,50,.78)!important}.sidebar-heading h1{font-size:27px!important}.top-search input{font-size:13px!important}.map-stage{background:rgba(28,31,34,.12)!important}.map-status{background:rgba(48,49,47,.72)!important}.mobile-nav{background:rgba(48,49,47,.78)!important}}
+@media(min-width:761px){.sidebar{background:linear-gradient(155deg,rgba(68,67,64,.58),rgba(43,44,43,.5))!important}.map-stage{border-radius:0 27px 27px 0!important}}
+@media(prefers-reduced-motion:no-preference){.app-shell{animation:interiorDrift 32s ease-in-out infinite alternate}@keyframes interiorDrift{from{background-position:center center}to{background-position:52% 48%}}}
