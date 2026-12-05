@@ -1,5 +1,6 @@
 const $ = id => document.getElementById(id);
-const state = { map: null, marker: null, selected: null, routeLayer: "lumen-route", saved: [], layer: "realistic", mode: "explore", userLocation: null, searchTimer: null, geocodeQueue: Promise.resolve(), lastGeocodeAt: 0 };
+const state = { map: null, marker: null, selected: null, routeLayer: "lumen-route", saved: [], layer: "realistic", mode: "explore", userLocation: null, searchTimer: null, geocodeQueue: Promise.resolve(), lastGeocodeAt: 0, routeProfile: "driving", measureMode: null, measurePoints: [], measureMarkers: [], radarLayer: false, terrain: false };
+function savedStorageKey() { return "lumen-maps-saved-v2"; }
 function persistSaved() {
   localStorage.setItem("lumen-maps-saved", JSON.stringify(state.saved));
 }
@@ -53,6 +54,7 @@ function initMap() {
     $("coordinates").textContent = `${lat.toFixed(4)}°, ${lng.toFixed(4)}°`;
   });
   state.map.on("click", event => {
+    if (state.measureMode) { addMeasurePoint(event.lngLat); return; }
     if (event.originalEvent.target.closest(".maplibregl-marker")) return;
     showSelected({
       name: "Selected coordinates",
@@ -204,7 +206,7 @@ async function calculateRoute() {
   try {
     const [origin, destination] = await Promise.all([resolvePoint(originText), resolvePoint(destinationText)]);
     const coords = `${origin.lon},${origin.lat};${destination.lon},${destination.lat}`;
-    const response = await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=true`);
+    const response = await fetch(`https://router.project-osrm.org/route/v1/${state.routeProfile}/${coords}?overview=full&geometries=geojson&steps=true`);
     if (!response.ok) throw new Error("The routing service is unavailable.");
     const data = await response.json();
     if (data.code !== "Ok" || !data.routes?.length) throw new Error("No driving route was found for these locations.");
@@ -217,7 +219,7 @@ async function calculateRoute() {
     state.map.fitBounds(bounds, { padding: { top: 110, bottom: 100, left: 65, right: 65 }, maxZoom: 15, duration: 1000 });
     const km = (route.distance / 1000).toFixed(1);
     const minutes = Math.round(route.duration / 60);
-    $("route-summary").textContent = `${km} km · about ${minutes} min by car. Estimated route from the available routing service.`;
+    $("route-summary").textContent = `${km} km · about ${minutes} min by ${state.routeProfile}. Estimated route from the available routing service.`;
     setStatus("Route displayed");
   } catch (error) {
     $("route-summary").textContent = error.message || "Route planning failed.";
