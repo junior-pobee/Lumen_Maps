@@ -104,6 +104,108 @@ function ensureMapEnhancements() {
   } catch (error) {
     console.warn("Lumen Maps waterways unavailable:", error);
   }
+
+  const labelLayers = [
+    {
+      id: "lumen-neighbourhood-labels-v1",
+      type: "symbol",
+      source: "openmaptiles",
+      "source-layer": "place",
+      minzoom: 10,
+      filter: ["all", ["has", "name"], ["in", ["get", "class"], ["literal", ["suburb", "quarter", "neighbourhood", "village", "hamlet", "borough", "isolated_dwelling"]]]],
+      layout: {
+        "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]],
+        "text-font": ["Noto Sans Regular"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 10, 10, 16, 13, 19, 15],
+        "text-max-width": 10,
+        "text-padding": 2,
+        "text-allow-overlap": false,
+        "text-ignore-placement": false,
+        "symbol-sort-key": ["to-number", ["get", "rank"], 99]
+      },
+      paint: {
+        "text-color": "#46515c",
+        "text-halo-color": "#ffffff",
+        "text-halo-width": 1.5,
+        "text-halo-blur": 0.4
+      }
+    },
+    {
+      id: "lumen-poi-name-labels-v1",
+      type: "symbol",
+      source: "openmaptiles",
+      "source-layer": "poi",
+      minzoom: 14,
+      filter: ["all", ["has", "name"], ["!=", ["get", "name"], ""]],
+      layout: {
+        "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]],
+        "text-font": ["Noto Sans Regular"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 14, 10, 17, 12, 20, 14],
+        "text-max-width": 9,
+        "text-padding": 2,
+        "text-allow-overlap": false,
+        "text-ignore-placement": false,
+        "text-optional": true,
+        "symbol-sort-key": ["to-number", ["get", "rank"], 99]
+      },
+      paint: {
+        "text-color": "#273746",
+        "text-halo-color": "#ffffff",
+        "text-halo-width": 1.6,
+        "text-halo-blur": 0.5
+      }
+    },
+    {
+      id: "lumen-road-name-labels-v1",
+      type: "symbol",
+      source: "openmaptiles",
+      "source-layer": "transportation_name",
+      minzoom: 12,
+      filter: ["all", ["has", "name"], ["!=", ["get", "name"], ""]],
+      layout: {
+        "symbol-placement": "line",
+        "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]],
+        "text-font": ["Noto Sans Regular"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 12, 9, 17, 11, 20, 12],
+        "text-max-angle": 30,
+        "text-padding": 2,
+        "text-allow-overlap": false,
+        "text-ignore-placement": false
+      },
+      paint: {
+        "text-color": "#59636d",
+        "text-halo-color": "#ffffff",
+        "text-halo-width": 1.4
+      }
+    },
+    {
+      id: "lumen-water-name-labels-v1",
+      type: "symbol",
+      source: "openmaptiles",
+      "source-layer": "water_name",
+      minzoom: 12,
+      filter: ["all", ["has", "name"], ["!=", ["get", "name"], ""]],
+      layout: {
+        "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]],
+        "text-font": ["Noto Sans Regular"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 12, 10, 17, 13, 20, 15],
+        "text-allow-overlap": false,
+        "text-ignore-placement": false
+      },
+      paint: {
+        "text-color": "#287fa8",
+        "text-halo-color": "#ffffff",
+        "text-halo-width": 1.5
+      }
+    }
+  ];
+  labelLayers.forEach(layer => {
+    try {
+      if (!state.map.getLayer(layer.id)) state.map.addLayer(layer);
+    } catch (error) {
+      console.warn("Lumen Maps place labels unavailable:", layer.id, error);
+    }
+  });
 }
 function initMap() {
   if (!window.maplibregl) {
