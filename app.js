@@ -112,19 +112,20 @@ function ensureMapEnhancements() {
       source: "openmaptiles",
       "source-layer": "place",
       minzoom: 10,
-      filter: ["all", ["has", "name"], ["in", ["get", "class"], ["literal", ["suburb", "quarter", "neighbourhood", "village", "hamlet", "borough", "isolated_dwelling"]]]],
+      filter: ["all", ["has", "name"], ["in", ["get", "class"], ["literal", ["suburb", "quarter", "neighbourhood", "village", "hamlet", "borough", "isolated_dwelling"]]], ["<=", ["to-number", ["get", "rank"], 999], ["interpolate", ["linear"], ["zoom"], 10, 2, 15, 18, 19, 999]]],
       layout: {
         "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]],
         "text-font": ["Noto Sans Bold"],
         "text-size": ["interpolate", ["linear"], ["zoom"], 10, 10, 16, 13, 19, 15],
         "text-max-width": 10,
         "text-padding": 2,
-        "text-allow-overlap": true,
-        "text-ignore-placement": true,
+        
         "symbol-sort-key": ["to-number", ["get", "rank"], 99]
       },
       paint: {
-        "text-color": "#626b75"
+        "text-color": "#ffffff",
+        "text-halo-color": "rgba(0,0,0,0)",
+        "text-halo-width": 0
       }
     },
     {
@@ -133,28 +134,19 @@ function ensureMapEnhancements() {
       source: "openmaptiles",
       "source-layer": "poi",
       minzoom: 14,
-      filter: ["all", ["has", "name"], ["!=", ["get", "name"], ""]],
+      filter: ["all", ["has", "name"], ["!=", ["get", "name"], ""], ["<=", ["to-number", ["get", "rank"], 999], ["interpolate", ["linear"], ["zoom"], 14, 2, 17, 18, 20, 999]]],
       layout: {
         "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]],
         "text-font": ["Noto Sans Bold"],
         "text-size": ["interpolate", ["linear"], ["zoom"], 14, 10, 17, 12, 20, 14],
         "text-max-width": 9,
-        "text-padding": 2,
-        "text-allow-overlap": true,
-        "text-ignore-placement": true,
-        "text-optional": false,
-        "symbol-sort-key": ["to-number", ["get", "rank"], 99]
+        "text-padding": 3,
+        "symbol-sort-key": ["to-number", ["get", "rank"], 999]
       },
       paint: {
-        "text-color": [
-          "match",
-          ["get", "class"],
-          ["hospital", "clinic", "doctors", "pharmacy", "healthcare"], "#d64b4b",
-          ["park", "garden", "nature_reserve", "wood"], "#398653",
-          ["shop", "supermarket", "mall", "restaurant", "cafe", "fast_food", "hotel", "tourism"], "#d98232",
-          ["school", "college", "university", "library", "bus_stop", "station", "airport"], "#626b75",
-          "#626b75"
-        ]
+        "text-color": "#ffffff",
+        "text-halo-color": "rgba(0,0,0,0)",
+        "text-halo-width": 0
       }
     },
     {
@@ -163,7 +155,7 @@ function ensureMapEnhancements() {
       source: "openmaptiles",
       "source-layer": "transportation_name",
       minzoom: 12,
-      filter: ["all", ["has", "name"], ["!=", ["get", "name"], ""]],
+      filter: ["all", ["has", "name"], ["!=", ["get", "name"], ""], ["<=", ["to-number", ["get", "rank"], 999], ["interpolate", ["linear"], ["zoom"], 12, 2, 17, 999]]],
       layout: {
         "symbol-placement": "line",
         "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]],
@@ -175,7 +167,9 @@ function ensureMapEnhancements() {
         "text-ignore-placement": true
       },
       paint: {
-        "text-color": "#626b75"
+        "text-color": "#ffffff",
+        "text-halo-color": "rgba(0,0,0,0)",
+        "text-halo-width": 0
       }
     },
     {
@@ -184,7 +178,7 @@ function ensureMapEnhancements() {
       source: "openmaptiles",
       "source-layer": "waterway",
       minzoom: 10,
-      filter: ["all", ["has", "name"], ["!=", ["get", "name"], ""]],
+      filter: ["all", ["has", "name"], ["!=", ["get", "name"], ""], ["<=", ["to-number", ["get", "rank"], 999], ["interpolate", ["linear"], ["zoom"], 10, 2, 17, 999]]],
       layout: {
         "symbol-placement": "line",
         "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]],
@@ -192,12 +186,13 @@ function ensureMapEnhancements() {
         "text-size": ["interpolate", ["linear"], ["zoom"], 10, 10, 17, 13, 20, 15],
         "text-max-angle": 35,
         "text-padding": 1,
-        "text-allow-overlap": true,
-        "text-ignore-placement": true,
+        
         "text-optional": false
       },
       paint: {
-        "text-color": "#626b75"
+        "text-color": "#ffffff",
+        "text-halo-color": "rgba(0,0,0,0)",
+        "text-halo-width": 0
       }
     },
     {
@@ -206,7 +201,7 @@ function ensureMapEnhancements() {
       source: "openmaptiles",
       "source-layer": "water_name",
       minzoom: 12,
-      filter: ["all", ["has", "name"], ["!=", ["get", "name"], ""]],
+      filter: ["all", ["has", "name"], ["!=", ["get", "name"], ""], ["<=", ["to-number", ["get", "rank"], 999], ["interpolate", ["linear"], ["zoom"], 12, 2, 17, 999]]],
       layout: {
         "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]],
         "text-font": ["Noto Sans Bold"],
@@ -215,7 +210,9 @@ function ensureMapEnhancements() {
         "text-ignore-placement": true
       },
       paint: {
-        "text-color": "#626b75"
+        "text-color": "#ffffff",
+        "text-halo-color": "rgba(0,0,0,0)",
+        "text-halo-width": 0
       }
     }
   ];
