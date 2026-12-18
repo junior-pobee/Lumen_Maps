@@ -781,7 +781,7 @@ function closeNearbyModal() {
   if (state.map) requestAnimationFrame(() => state.map.resize());
 }
 function nearbyCacheKey(category, center) {
-  return "lumen-nearby-v2:" + category + ":" + center.lat.toFixed(2) + ":" + center.lng.toFixed(2);
+  return "lumen-nearby-v3:" + category + ":" + center.lat.toFixed(2) + ":" + center.lng.toFixed(2);
 }
 function normalizeNearbyPlaces(elements, center, radiusKm) {
   const unique = new Map();
