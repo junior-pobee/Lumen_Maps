@@ -216,7 +216,7 @@ function openStreetView(place=state.selected) {
 }
 function openPlaceOnGoogle(place=state.selected) {
   if(!place)return;
-  window.open("https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(place.name||place.display_name||place.lat+","+place.lon)," _blank","noopener");
+  window.open("https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(place.name||place.display_name||place.lat+","+place.lon),"_blank","noopener");
 }
 function showSelected(place) {
   const latitude = Number(place.lat);
