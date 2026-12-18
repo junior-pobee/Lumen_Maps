@@ -27,149 +27,82 @@ function ensureMapEnhancements() {
   if (!state.map || !state.map.isStyleLoaded() || !state.map.getSource("openmaptiles")) return;
   const layers = state.map.getStyle().layers || [];
   const firstSymbol = layers.find(layer => layer.type === "symbol")?.id;
+  const addLayer = layer => {
+    if (state.map.getLayer(layer.id)) return;
+    if (firstSymbol) state.map.addLayer(layer, firstSymbol);
+    else state.map.addLayer(layer);
+  };
   try {
-    if (!state.map.getLayer("lumen-building-footprints")) {
-      const layer = {
-        id: "lumen-building-footprints",
-        type: "fill",
-        source: "openmaptiles",
-        "source-layer": "building",
-        minzoom: 13,
-        paint: {
-          "fill-color": "#52769d",
-          "fill-opacity": 0.58,
-          "fill-outline-color": "#8db8e6"
-        }
-      };
-      if (firstSymbol) state.map.addLayer(layer, firstSymbol);
-      else state.map.addLayer(layer);
-    }
+    addLayer({
+      id: "lumen-natural-greenery-v2",
+      type: "fill",
+      source: "openmaptiles",
+      "source-layer": "landcover",
+      minzoom: 7,
+      filter: ["any", ["==", ["get", "class"], "wood"], ["in", ["get", "subclass"], ["literal", ["forest", "scrub", "shrubbery", "wood", "heath", "mangrove"]]]],
+      paint: {
+        "fill-color": ["match", ["get", "subclass"], ["scrub", "shrubbery", "heath"], "#70865b", ["forest", "wood", "mangrove"], "#3f704c", "#527650"],
+        "fill-opacity": 0.48,
+        "fill-outline-color": "rgba(132,170,113,0.42)"
+      }
+    });
   } catch (error) {
-    console.warn("Lumen Maps building footprints unavailable:", error);
+    console.warn("Lumen Maps greenery layer unavailable:", error);
   }
   try {
-    if (!state.map.getLayer("lumen-buildings-3d")) {
-      const layer = {
-        id: "lumen-buildings-3d",
-        type: "fill-extrusion",
-        source: "openmaptiles",
-        "source-layer": "building",
-        minzoom: 14.2,
-        paint: {
-          "fill-extrusion-color": "#7399c2",
-          "fill-extrusion-height": ["max", ["coalesce", ["get", "render_height"], ["get", "height"], ["*", ["coalesce", ["get", "render_min_height"], 0], 0], 6], 6],
-          "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], ["get", "min_height"], 0],
-          "fill-extrusion-opacity": 0.78,
-          "fill-extrusion-vertical-gradient": true
-        }
-      };
-      if (firstSymbol) state.map.addLayer(layer, firstSymbol);
-      else state.map.addLayer(layer);
-    }
+    addLayer({
+      id: "lumen-path-network-v2",
+      type: "line",
+      source: "openmaptiles",
+      "source-layer": "transportation",
+      minzoom: 10,
+      filter: ["any", ["in", ["get", "class"], ["literal", ["path", "track", "path_construction", "track_construction"]]], ["in", ["get", "subclass"], ["literal", ["pedestrian", "path", "footway", "cycleway", "steps", "bridleway", "corridor"]]]],
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: {
+        "line-color": ["match", ["get", "subclass"], ["cycleway"], "#58bfa0", ["footway", "pedestrian", "steps"], "#e8d0a3", ["bridleway"], "#c49b6d", "#cbb18a"],
+        "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.8, 17, 3.1],
+        "line-opacity": 0.98,
+        "line-dasharray": ["match", ["get", "subclass"], ["footway", "steps"], ["literal", [1.5, 1.3]], ["cycleway"], ["literal", [2.5, 1.3]], ["literal", [1, 0]]]
+      }
+    });
   } catch (error) {
-    console.warn("Lumen Maps 3D buildings unavailable:", error);
+    console.warn("Lumen Maps footpaths and cycling paths unavailable:", error);
   }
   try {
-    const styleLayers = state.map.getStyle()?.layers || [];
-    const hasSourceLayer = name => styleLayers.some(layer => layer.source === "openmaptiles" && layer["source-layer"] === name);
-    if (hasSourceLayer("landcover") && !state.map.getLayer("lumen-natural-greenery")) {
-      state.map.addLayer({
-        id: "lumen-natural-greenery",
-        type: "fill",
-        source: "openmaptiles",
-        "source-layer": "landcover",
-        minzoom: 8,
-        filter: ["in", ["get", "class"], ["literal", ["wood", "forest", "scrub"]]],
-        paint: {
-          "fill-color": ["match", ["get", "class"], "wood", "#456f52", "forest", "#456f52", "scrub", "#607c55", "#527650"],
-          "fill-opacity": 0.34,
-          "fill-outline-color": "rgba(132,170,113,0.3)"
-        }
-      }, firstSymbol);
-    }
-    if (hasSourceLayer("transportation") && !state.map.getLayer("lumen-path-network")) {
-      state.map.addLayer({
-        id: "lumen-path-network",
-        type: "line",
-        source: "openmaptiles",
-        "source-layer": "transportation",
-        minzoom: 11,
-        filter: ["in", ["get", "class"], ["literal", ["path", "track", "footway", "cycleway", "bridleway", "steps"]]],
-        layout: { "line-cap": "round", "line-join": "round" },
-        paint: {
-          "line-color": ["match", ["get", "class"], "track", "#c5ad83", "path", "#e0c99f", "footway", "#d9c59e", "cycleway", "#8fc5b1", "bridleway", "#c6a77d", "steps", "#d8d0c1", "#d9c59e"],
-          "line-width": ["interpolate", ["linear"], ["zoom"], 11, 0.65, 17, 2.6],
-          "line-opacity": 0.9,
-          "line-dasharray": ["match", ["get", "class"], "path", ["literal", [2, 1.5]], "track", ["literal", [3, 1.5]], "footway", ["literal", [1.4, 1.2]], ["literal", [1, 0]]]
-        }
-      }, firstSymbol);
-    }
-    if (hasSourceLayer("waterway") && !state.map.getLayer("lumen-waterway-lines")) {
-      state.map.addLayer({
-        id: "lumen-waterway-lines",
-        type: "line",
-        source: "openmaptiles",
-        "source-layer": "waterway",
-        minzoom: 8,
-        layout: { "line-cap": "round", "line-join": "round" },
-        paint: { "line-color": "#5b9fc2", "line-width": ["interpolate", ["linear"], ["zoom"], 8, 0.5, 17, 2.5], "line-opacity": 0.72 }
-      }, firstSymbol);
-    }
+    addLayer({
+      id: "lumen-road-construction-v1",
+      type: "line",
+      source: "openmaptiles",
+      "source-layer": "transportation",
+      minzoom: 10,
+      filter: ["in", ["get", "class"], ["literal", ["motorway_construction", "trunk_construction", "primary_construction", "secondary_construction", "tertiary_construction", "minor_construction", "service_construction", "track_construction", "path_construction", "raceway_construction"]]],
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: {
+        "line-color": "#e6a34f",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1, 17, 3.2],
+        "line-dasharray": [2.5, 1.5],
+        "line-opacity": 0.95
+      }
+    });
   } catch (error) {
-    console.warn("Lumen Maps natural features and path layers unavailable:", error);
+    console.warn("Lumen Maps road construction layer unavailable:", error);
   }
   try {
-    if (!state.map.getLayer("lumen-poi-dots")) {
-      const layer = {
-        id: "lumen-poi-dots",
-        type: "circle",
-        source: "openmaptiles",
-        "source-layer": "poi",
-        minzoom: 12.5,
-        filter: ["all", ["has", "name"], ["!=", ["get", "name"], ""]],
-        paint: {
-          "circle-radius": ["interpolate", ["linear"], ["zoom"], 12.5, 2.8, 17, 5.5],
-          "circle-color": ["match", ["get", "class"], ["food_and_drink", "restaurant", "cafe"], "#f2a65a", ["education", "school", "college", "university"], "#61b8ff", ["health", "hospital", "pharmacy"], "#59d5b1", ["shop", "shopping"], "#a99aff", "#74c9ef"],
-          "circle-stroke-color": "#eaf4ff",
-          "circle-stroke-width": 1.1,
-          "circle-opacity": 0.96
-        }
-      };
-      if (firstSymbol) state.map.addLayer(layer, firstSymbol);
-      else state.map.addLayer(layer);
-    }
+    addLayer({
+      id: "lumen-waterway-lines-v2",
+      type: "line",
+      source: "openmaptiles",
+      "source-layer": "waterway",
+      minzoom: 6,
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: {
+        "line-color": "#55b5df",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 6, 0.8, 17, 3],
+        "line-opacity": 0.92
+      }
+    });
   } catch (error) {
-    console.warn("Lumen Maps POI markers unavailable:", error);
-  }
-  try {
-    if (!state.map.getLayer("lumen-poi-labels")) {
-      state.map.addLayer({
-        id: "lumen-poi-labels",
-        type: "symbol",
-        source: "openmaptiles",
-        "source-layer": "poi",
-        minzoom: 13.5,
-        filter: ["all", ["has", "name"], ["!=", ["get", "name"], ""]],
-        layout: {
-          "text-field": ["coalesce", ["get", "name:en"], ["get", "name_en"], ["get", "name"]],
-          "text-font": ["Noto Sans Regular"],
-          "text-size": ["interpolate", ["linear"], ["zoom"], 13.5, 9, 18, 12],
-          "text-offset": [0, 1.05],
-          "text-anchor": "top",
-          "text-max-width": 11,
-          "text-optional": true,
-          "symbol-sort-key": ["coalesce", ["get", "rank"], 10]
-        },
-        paint: {
-          "text-color": "#f1f6ff",
-          "text-halo-color": "#172a43",
-          "text-halo-width": 1.5,
-          "text-halo-blur": 0.35
-        }
-      });
-    }
-  } catch (error) {
-    console.warn("Lumen Maps POI labels unavailable:", error);
+    console.warn("Lumen Maps waterways unavailable:", error);
   }
 }
 function initMap() {
