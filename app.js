@@ -124,7 +124,7 @@ function ensureMapEnhancements() {
         "symbol-sort-key": ["to-number", ["get", "rank"], 99]
       },
       paint: {
-        "text-color": "#000000",
+        "text-color": "#737b85"
       }
     },
     {
@@ -146,7 +146,15 @@ function ensureMapEnhancements() {
         "symbol-sort-key": ["to-number", ["get", "rank"], 99]
       },
       paint: {
-        "text-color": "#000000",
+        "text-color": [
+          "match",
+          ["get", "class"],
+          ["hospital", "clinic", "doctors", "pharmacy", "healthcare"], "#d64b4b",
+          ["park", "garden", "nature_reserve", "wood"], "#398653",
+          ["shop", "supermarket", "mall", "restaurant", "cafe", "fast_food", "hotel", "tourism"], "#d98232",
+          ["school", "college", "university", "library", "bus_stop", "station", "airport"], "#55a9d6",
+          "#737b85"
+        ]
       }
     },
     {
@@ -167,7 +175,7 @@ function ensureMapEnhancements() {
         "text-ignore-placement": false
       },
       paint: {
-        "text-color": "#000000",
+        "text-color": "#d98232"
       }
     },
     {
@@ -185,7 +193,7 @@ function ensureMapEnhancements() {
         "text-ignore-placement": false
       },
       paint: {
-        "text-color": "#000000",
+        "text-color": "#58b9df"
       }
     }
   ];
