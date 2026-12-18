@@ -70,6 +70,56 @@ function ensureMapEnhancements() {
     console.warn("Lumen Maps 3D buildings unavailable:", error);
   }
   try {
+    const sourceLayers = new Set((state.map.getStyle()?.sources?.openmaptiles?.url || "").includes("openmaptiles") ? ["landcover", "transportation", "waterway"] : []);
+    const styleLayers = state.map.getStyle()?.layers || [];
+    const hasSourceLayer = name => styleLayers.some(layer => layer.source === "openmaptiles" && layer["source-layer"] === name);
+    if (sourceLayers.has("landcover") && hasSourceLayer("landcover") && !state.map.getLayer("lumen-natural-greenery")) {
+      state.map.addLayer({
+        id: "lumen-natural-greenery",
+        type: "fill",
+        source: "openmaptiles",
+        "source-layer": "landcover",
+        minzoom: 8,
+        filter: ["in", ["get", "class"], ["literal", ["wood", "forest", "scrub"]]],
+        paint: {
+          "fill-color": ["match", ["get", "class"], "wood", "#456f52", "forest", "#456f52", "scrub", "#607c55", "#527650"],
+          "fill-opacity": 0.34,
+          "fill-outline-color": "rgba(132,170,113,0.3)"
+        }
+      }, firstSymbol);
+    }
+    if (sourceLayers.has("transportation") && hasSourceLayer("transportation") && !state.map.getLayer("lumen-path-network")) {
+      state.map.addLayer({
+        id: "lumen-path-network",
+        type: "line",
+        source: "openmaptiles",
+        "source-layer": "transportation",
+        minzoom: 11,
+        filter: ["in", ["get", "class"], ["literal", ["path", "track", "footway", "cycleway", "bridleway", "steps"]]],
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: {
+          "line-color": ["match", ["get", "class"], "track", "#c5ad83", "path", "#e0c99f", "footway", "#d9c59e", "cycleway", "#8fc5b1", "bridleway", "#c6a77d", "steps", "#d8d0c1", "#d9c59e"],
+          "line-width": ["interpolate", ["linear"], ["zoom"], 11, 0.65, 17, 2.6],
+          "line-opacity": 0.9,
+          "line-dasharray": ["match", ["get", "class"], "path", ["literal", [2, 1.5]], "track", ["literal", [3, 1.5]], "footway", ["literal", [1.4, 1.2]], ["literal", [1, 0]]]
+        }
+      }, firstSymbol);
+    }
+    if (sourceLayers.has("waterway") && hasSourceLayer("waterway") && !state.map.getLayer("lumen-waterway-lines")) {
+      state.map.addLayer({
+        id: "lumen-waterway-lines",
+        type: "line",
+        source: "openmaptiles",
+        "source-layer": "waterway",
+        minzoom: 8,
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": "#5b9fc2", "line-width": ["interpolate", ["linear"], ["zoom"], 8, 0.5, 17, 2.5], "line-opacity": 0.72 }
+      }, firstSymbol);
+    }
+  } catch (error) {
+    console.warn("Lumen Maps natural features and path layers unavailable:", error);
+  }
+  try {
     if (!state.map.getLayer("lumen-poi-dots")) {
       const layer = {
         id: "lumen-poi-dots",
@@ -1059,8 +1109,23 @@ function bindEvents() {
 
   $("world-card").addEventListener("click", () => state.map.flyTo({ center: [0, 20], zoom: 2.5, pitch: 0, bearing: 0, duration: 1200 }));
   $("sheet-toggle").addEventListener("click", () => $("sidebar").classList.toggle("collapsed"));
-  $("explore-fab").addEventListener("click", () => { const open = $("sidebar").classList.toggle("collapsed") === false; $("explore-fab").setAttribute("aria-expanded", String(open)); });
-  $("close-sidebar").addEventListener("click", () => $("sidebar").classList.add("collapsed"));
+  const toggleExplorePanel = () => {
+    const open = $("sidebar").classList.contains("collapsed");
+    $("sidebar").classList.toggle("collapsed", !open);
+    $("explore-fab").setAttribute("aria-expanded", String(open));
+    $("mobile-explore-trigger").setAttribute("aria-expanded", String(open));
+    document.body.classList.toggle("map-expanded-active", open);
+    if (state.map) requestAnimationFrame(() => state.map.resize());
+  };
+  $("explore-fab").addEventListener("click", toggleExplorePanel);
+  $("mobile-explore-trigger").addEventListener("click", toggleExplorePanel);
+  $("close-sidebar").addEventListener("click", () => {
+    $("sidebar").classList.add("collapsed");
+    $("explore-fab").setAttribute("aria-expanded", "false");
+    $("mobile-explore-trigger").setAttribute("aria-expanded", "false");
+    document.body.classList.remove("map-expanded-active");
+    if (state.map) requestAnimationFrame(() => state.map.resize());
+  });
   $("view-globe").addEventListener("click", () => setMapView("globe"));
   $("view-city").addEventListener("click", () => setMapView("realistic"));
   document.querySelectorAll("[data-mode]").forEach(button => button.addEventListener("click", () => setMode(button.dataset.mode)));
