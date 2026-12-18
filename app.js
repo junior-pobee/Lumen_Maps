@@ -11,7 +11,7 @@ const globeStyle = {
   projection: { type: "globe" },
   sky: { "sky-color": "#c9e4f1", "horizon-color": "#eef4f5", "fog-color": "#d9e9ed", "sky-horizon-blend": 0.7 }
 };
-const realisticStyle = "https://tiles.openfreemap.org/styles/liberty";
+const realisticStyle = "https://tiles.openfreemap.org/styles/fiord";
 
 function toast(message) {
   const node = $("toast");
@@ -23,30 +23,7 @@ function toast(message) {
 function setStatus(value) {
   $("map-status-text").textContent = value.toUpperCase();
 }
-function restoreBlueMapPalette() {
-  if (!state.map || !state.map.isStyleLoaded()) return;
-  const layers = state.map.getStyle()?.layers || [];
-  layers.forEach(layer => {
-    const sourceLayer = String(layer["source-layer"] || "").toLowerCase();
-    try {
-      if (layer.type === "background") {
-        state.map.setPaintProperty(layer.id, "background-color", "#071a2d");
-      } else if (sourceLayer === "water" && layer.type === "fill") {
-        state.map.setPaintProperty(layer.id, "fill-color", "#073b63");
-        state.map.setPaintProperty(layer.id, "fill-opacity", 0.96);
-      } else if (sourceLayer === "water" && layer.type === "line") {
-        state.map.setPaintProperty(layer.id, "line-color", "#17628e");
-      } else if ((sourceLayer === "landcover" || sourceLayer === "landuse") && layer.type === "fill") {
-        state.map.setPaintProperty(layer.id, "fill-color", "#10263d");
-        state.map.setPaintProperty(layer.id, "fill-opacity", 0.82);
-      }
-    } catch (error) {
-      console.warn("Lumen Maps blue palette layer skipped:", layer.id, error);
-    }
-  });
-}
 function ensureMapEnhancements() {
-  restoreBlueMapPalette();
   if (!state.map || !state.map.isStyleLoaded() || !state.map.getSource("openmaptiles")) return;
   const layers = state.map.getStyle().layers || [];
   const firstSymbol = layers.find(layer => layer.type === "symbol")?.id;
