@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id);
-const state = { map: null, marker: null, userMarker: null, selected: null, routeLayer: "lumen-route", saved: [], layer: "realistic", mode: "explore", userLocation: null, locationWatchId: null, locationRequestId: 0, hasUserCentered: false, searchTimer: null, searchRequestId: 0, routeProfile: "driving", measureMode: null, measurePoints: [], measureMarkers: [], radarLayer: false, terrain: false };
+const state = { map: null, marker: null, userMarker: null, selected: null, routeLayer: "lumen-route", routeAlternatives: [], activeRoute: 0, routeWatchId: null, offRouteSince: 0, voiceEnabled: false, nearbyMarkers: [], nearbyPlaces: [], photoUrl: "", saved: [], layer: "realistic", mode: "explore", userLocation: null, locationWatchId: null, locationRequestId: 0, hasUserCentered: false, searchTimer: null, searchRequestId: 0, routeProfile: "driving", measureMode: null, measurePoints: [], measureMarkers: [], radarLayer: false, terrain: false };
 function savedStorageKey() { return "lumen-maps-saved"; }
 function persistSaved() {
   localStorage.setItem("lumen-maps-saved", JSON.stringify(state.saved));
@@ -196,6 +196,28 @@ function setMarker(place, color) {
     .setLngLat([Number(place.lon), Number(place.lat)])
     .addTo(state.map);
 }
+async function loadPlaceDetails(place) {
+  const tags=place.tags||{};
+  const facts=[tags.amenity,tags.shop,tags.tourism,tags.opening_hours,tags.phone,tags.website,tags["addr:street"],tags["addr:city"]].filter(Boolean);
+  $("preview-description").textContent=[place.display_name,...facts].filter(Boolean).join(" · ")||"Place details from OpenStreetMap.";
+  const query=encodeURIComponent(place.name||"");
+  try {
+    const response=await fetchSearchJson("https://www.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch="+query+"&gsrnamespace=6&gsrlimit=1&prop=imageinfo&iiprop=url&iiurlwidth=640&format=json&origin=*",8000);
+    const page=Object.values(response.query?.pages||{})[0];
+    const imageUrl=page?.imageinfo?.[0]?.thumburl||page?.imageinfo?.[0]?.url;
+    if(imageUrl){state.photoUrl=imageUrl;$("place-photo").src=imageUrl;$("place-photo-wrap").classList.remove("hidden");}
+    else {$("place-photo-wrap").classList.add("hidden");state.photoUrl="";}
+  }catch(error){$("place-photo-wrap").classList.add("hidden");}
+}
+function openStreetView(place=state.selected) {
+  if(!place)return;
+  const url="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint="+place.lat+","+place.lon;
+  window.open(url,"_blank","noopener");
+}
+function openPlaceOnGoogle(place=state.selected) {
+  if(!place)return;
+  window.open("https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(place.name||place.display_name||place.lat+","+place.lon)," _blank","noopener");
+}
 function showSelected(place) {
   const latitude = Number(place.lat);
   const longitude = Number(place.lon);
@@ -209,6 +231,8 @@ function showSelected(place) {
   state.map.flyTo({ center: [longitude, latitude], zoom: 15, speed: 1.25, curve: 1.35, essential: true });
   $("preview-title").textContent = place.name || place.display_name || "Selected place";
   $("preview-description").textContent = place.display_name || "Coordinates selected on the map.";
+  $("place-photo-wrap").classList.add("hidden");
+  loadPlaceDetails(place);
   $("place-preview").classList.remove("hidden");
   $("directions-card").classList.add("hidden");
   setStatus("Showing " + (place.name || "selected place"));
@@ -459,6 +483,71 @@ async function resolvePoint(value) {
   if (!items.length) throw new Error(`We couldn't find "${value}".`);
   return items[0];
 }
+async function fetchRoute(origin, destination, profile) {
+  const coordinates = origin.lon + "," + origin.lat + ";" + destination.lon + "," + destination.lat;
+  const profilePath = profile === "driving" ? "driving" : profile === "cycling" ? "cycling" : "foot";
+  const endpoints = [
+    "https://router.project-osrm.org/route/v1/" + profilePath + "/" + coordinates + "?alternatives=3&overview=full&geometries=geojson&steps=true",
+    "https://routing.openstreetmap.de/routed-" + (profile === "driving" ? "car" : profile === "cycling" ? "bicycle" : "foot") + "/route/v1/driving/" + coordinates + "?alternatives=3&overview=full&geometries=geojson&steps=true"
+  ];
+  let lastError;
+  for (const endpoint of endpoints) {
+    try {
+      const data = await fetchSearchJson(endpoint, 18000);
+      if (data.code === "Ok" && data.routes?.length) return data.routes;
+      lastError = new Error("No route was found for this travel mode.");
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError || new Error("Routing is temporarily unavailable.");
+}
+function clearRoute() {
+  state.routeAlternatives = [];
+  state.activeRoute = 0;
+  if (!state.map) return;
+  for (let index = 0; index < 4; index++) {
+    const id = index === 0 ? state.routeLayer : state.routeLayer + "-" + index;
+    if (state.map.getLayer(id)) state.map.removeLayer(id);
+    if (state.map.getSource(id)) state.map.removeSource(id);
+  }
+  if (state.routeWatchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(state.routeWatchId);
+  state.routeWatchId = null;
+}
+function renderRoute(index = 0) {
+  const route = state.routeAlternatives[index];
+  if (!route) return;
+  state.activeRoute = index;
+  for (let i = 0; i < state.routeAlternatives.length; i++) {
+    const id = i === 0 ? state.routeLayer : state.routeLayer + "-" + i;
+    if (state.map.getLayer(id)) state.map.setPaintProperty(id, "line-opacity", i === index ? .98 : .38);
+    if (state.map.getLayer(id)) state.map.setPaintProperty(id, "line-width", i === index ? 6 : 3);
+  }
+  const bounds = new maplibregl.LngLatBounds();
+  route.geometry.coordinates.forEach(point => bounds.extend(point));
+  state.map.fitBounds(bounds, { padding: { top: 115, bottom: 145, left: 55, right: 55 }, maxZoom: 16, duration: 850 });
+  const minutes = Math.round(route.duration / 60);
+  const km = (route.distance / 1000).toFixed(1);
+  const steps = route.legs?.flatMap(leg => leg.steps || []) || [];
+  const instruction = step => {
+    const type = step.maneuver?.type || "continue";
+    const modifier = step.maneuver?.modifier ? " " + step.maneuver.modifier : "";
+    const road = step.name ? " onto " + step.name : "";
+    if (type === "arrive") return "Arrive at your destination";
+    if (type === "depart") return "Head " + (step.maneuver?.modifier || "forward") + road;
+    if (type === "turn" || type === "end of road" || type === "fork") return "Turn" + modifier + road;
+    if (type === "roundabout" || type === "rotary") return "Enter the roundabout" + road;
+    if (type === "merge") return "Merge" + modifier + road;
+    if (type === "on ramp") return "Take the ramp" + road;
+    return "Continue" + road;
+  };
+  const guidance = steps.slice(0, 14).map((step, i) => '<li><strong>' + instruction(step) + '</strong><small>' + (step.distance >= 1000 ? (step.distance / 1000).toFixed(1) + " km" : Math.round(step.distance) + " m") + '</small></li>').join("");
+  const alternatives = state.routeAlternatives.map((item, i) => '<button class="route-alternative ' + (i === index ? "active" : "") + '" data-route-index="' + i + '"><strong>' + (i === 0 ? "Best route" : "Alternative " + (i + 1)) + '</strong><span>' + (item.distance / 1000).toFixed(1) + ' km · ' + Math.round(item.duration / 60) + ' min</span></button>').join("");
+  $("route-summary").innerHTML = '<div class="route-metrics"><strong>' + km + ' km</strong><span>About ' + minutes + ' min · ' + state.routeProfile + '</span></div><div class="route-alternatives">' + alternatives + '</div><ol class="route-steps">' + guidance + '</ol><button class="secondary-button" id="voice-guidance">' + (state.voiceEnabled ? "Turn voice guidance off" : "Start voice guidance") + '</button>';
+  $("route-summary").querySelectorAll("[data-route-index]").forEach(button => button.addEventListener("click", () => renderRoute(Number(button.dataset.routeIndex))));
+  $("voice-guidance").addEventListener("click", toggleVoiceGuidance);
+  setStatus("Route displayed");
+}
 async function calculateRoute() {
   const originText = $("origin-input").value.trim();
   const destinationText = $("destination-input").value.trim();
@@ -472,32 +561,59 @@ async function calculateRoute() {
   $("route-summary").textContent = "";
   try {
     const [origin, destination] = await Promise.all([resolvePoint(originText), resolvePoint(destinationText)]);
-    if (state.routeProfile !== "driving") throw new Error("Walking and cycling routes need a separate routing provider. The connected public service currently supports driving only.");
-    const coords = `${origin.lon},${origin.lat};${destination.lon},${destination.lat}`;
-    const response = await fetch(`https://router.project-osrm.org/route/v1/${state.routeProfile}/${coords}?overview=full&geometries=geojson&steps=true`);
-    if (!response.ok) throw new Error("The routing service is unavailable.");
-    const data = await response.json();
-    if (data.code !== "Ok" || !data.routes?.length) throw new Error("No driving route was found for these locations.");
-    const route = data.routes[0];
+    const routes = await fetchRoute(origin, destination, state.routeProfile);
     clearRoute();
-    state.map.addSource(state.routeLayer, { type: "geojson", data: { type: "Feature", properties: {}, geometry: route.geometry } });
-    state.map.addLayer({ id: state.routeLayer, type: "line", source: state.routeLayer, layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#9eafff", "line-width": 5, "line-opacity": .95 } });
-    const bounds = new maplibregl.LngLatBounds();
-    route.geometry.coordinates.forEach(point => bounds.extend(point));
-    state.map.fitBounds(bounds, { padding: { top: 110, bottom: 100, left: 65, right: 65 }, maxZoom: 15, duration: 1000 });
-    const km = (route.distance / 1000).toFixed(1);
-    const minutes = Math.round(route.duration / 60);
-    const steps = route.legs?.[0]?.steps || [];
-    const guidance = steps.slice(0, 7).map((step, index) => `${index + 1}. ${step.name || "Continue"} · ${(step.distance / 1000).toFixed(1)} km`).join("\n");
-    $("route-summary").textContent = `${km} km · about ${minutes} min by car.\n${guidance}`;
-    setStatus("Route displayed");
+    state.routeAlternatives = routes;
+    routes.forEach((route, index) => {
+      const id = index === 0 ? state.routeLayer : state.routeLayer + "-" + index;
+      state.map.addSource(id, { type: "geojson", data: { type: "Feature", properties: {}, geometry: route.geometry } });
+      state.map.addLayer({ id, type: "line", source: id, layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": index === 0 ? "#4caeff" : "#8cadd0", "line-width": index === 0 ? 6 : 3, "line-opacity": index === 0 ? .98 : .38 } });
+    });
+    renderRoute(0);
+    state.routeWatchId = navigator.geolocation?.watchPosition(position => {
+      const current = { lat: position.coords.latitude, lon: position.coords.longitude };
+      const remaining = distanceBetweenPlaces(current, destination);
+      const routeCoordinates = routes[state.activeRoute].geometry.coordinates;
+      const closest = routeCoordinates.reduce((best, point) => Math.min(best, distanceBetweenPlaces(current, { lat: point[1], lon: point[0] })), Infinity);
+      if (closest > .25 && remaining > .3) {
+        const now = Date.now();
+        if (!state.offRouteSince || now - state.offRouteSince > 20000) {
+          state.offRouteSince = now;
+          toast("You may be off route. Recalculating your journey…");
+          calculateRoute();
+        }
+      } else state.offRouteSince = 0;
+    }, () => {}, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
   } catch (error) {
     $("route-summary").textContent = error.message || "Route planning failed.";
     toast(error.message || "Route planning failed.");
   } finally {
     button.disabled = false;
-    button.innerHTML = 'Find route <span>→</span>';
+    button.innerHTML = 'Find directions <span>→</span>';
   }
+}
+function toggleVoiceGuidance() {
+  state.voiceEnabled = !state.voiceEnabled;
+  if (!state.voiceEnabled) {
+    window.speechSynthesis?.cancel();
+    toast("Voice guidance turned off.");
+    renderRoute(state.activeRoute);
+    return;
+  }
+  if (!("speechSynthesis" in window)) {
+    state.voiceEnabled = false;
+    toast("Voice guidance is not supported on this device.");
+    return;
+  }
+  const route = state.routeAlternatives[state.activeRoute];
+  const first = route?.legs?.flatMap(leg => leg.steps || []).find(step => step.maneuver?.type !== "depart");
+  const text = first ? "Your route is ready. " + (first.name ? "Continue on " + first.name : "Continue ahead") : "Your route is ready.";
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = "en-GH";
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(utterance);
+  toast("Voice guidance enabled.");
+  renderRoute(state.activeRoute);
 }
 function loadSaved() {
   try {
@@ -565,15 +681,45 @@ function setMode(mode) {
   }
   if (mode === "explore" || mode === "saved") $("sidebar").classList.remove("collapsed");
 }
-function findNearby(category) {
+async function findNearby(category) {
   const center = state.map.getCenter();
+  const labels = { restaurant:"restaurants",cafe:"cafés",supermarket:"markets",hotel:"hotels",hospital:"hospitals",fuel:"fuel stations",school:"schools",bank:"banks",police:"police stations",museum:"museums",attraction:"attractions",pharmacy:"pharmacies" };
+  const filters = { restaurant:'["amenity"="restaurant"]',cafe:'["amenity"="cafe"]',supermarket:'["shop"~"supermarket|convenience|mall"]',hotel:'["tourism"~"hotel|guest_house"]',hospital:'["amenity"~"hospital|clinic"]',fuel:'["amenity"="fuel"]',school:'["amenity"="school"]',bank:'["amenity"="bank"]',police:'["amenity"="police"]',museum:'["tourism"="museum"]',attraction:'["tourism"~"attraction|viewpoint"]',pharmacy:'["amenity"="pharmacy"]' };
+  if (!filters[category]) return;
   $("sidebar").classList.add("collapsed");
-  $("explore-fab").setAttribute("aria-expanded", "false");
-  const label = category.replaceAll("_", " ");
-  $("search-input").value = `${label} near ${center.lat.toFixed(4)}, ${center.lng.toFixed(4)}`;
-  searchPlaces(`${label} near ${center.lat.toFixed(4)}, ${center.lng.toFixed(4)}`);
-  toast(`Searching for nearby ${label}…`);
+  $("explore-fab").setAttribute("aria-expanded","false");
+  toast("Finding nearby " + labels[category] + "…");
+  const query='[out:json][timeout:18];(node'+filters[category]+'(around:5000,'+center.lat+','+center.lng+');way'+filters[category]+'(around:5000,'+center.lat+','+center.lng+');relation'+filters[category]+'(around:5000,'+center.lat+','+center.lng+'););out center tags 35;';
+  const endpoints=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
+  let data;
+  for (const endpoint of endpoints) {
+    try {
+      const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"data="+encodeURIComponent(query),signal:AbortSignal.timeout(22000)});
+      if(response.ok){data=await response.json();break;}
+    } catch(error) {}
+  }
+  if(!data) { toast("Nearby places are temporarily unavailable. Try again shortly.");return; }
+  state.nearbyMarkers.forEach(marker=>marker.remove());
+  state.nearbyMarkers=[];
+  state.nearbyPlaces=(data.elements||[]).map(item=>{
+    const tags=item.tags||{};
+    return {lat:Number(item.lat??item.center?.lat),lon:Number(item.lon??item.center?.lon),name:tags.name||tags.brand||labels[category],display_name:[tags.name||tags.brand||labels[category],tags["addr:street"],tags["addr:city"],tags.phone].filter(Boolean).join(", "),tags};
+  }).filter(item=>Number.isFinite(item.lat)&&Number.isFinite(item.lon)&&item.name);
+  state.nearbyPlaces.forEach(place=>{
+    const el=document.createElement("button");
+    el.type="button";el.className="nearby-map-marker";el.textContent="•";el.title=place.name;
+    el.addEventListener("click",()=>showSelected(place));
+    state.nearbyMarkers.push(new maplibregl.Marker({element:el,anchor:"center"}).setLngLat([place.lon,place.lat]).addTo(state.map));
+  });
+  const unique=state.nearbyPlaces;
+  if(unique.length) {
+    const bounds=new maplibregl.LngLatBounds();
+    unique.forEach(place=>bounds.extend([place.lon,place.lat]));
+    state.map.fitBounds(bounds,{padding:90,maxZoom:15,duration:750});
+    toast(unique.length+" nearby places found.");
+  } else toast("No nearby places found in this area.");
 }
+
 function setMapView(view) {
   if (!state.map || state.layer === view) return;
   state.layer = view;
@@ -660,6 +806,8 @@ function bindEvents() {
   $("preview-close").addEventListener("click", () => $("place-preview").classList.add("hidden"));
   $("close-directions").addEventListener("click", () => $("directions-card").classList.add("hidden"));
   $("route-button").addEventListener("click", calculateRoute);
+  $("street-view").addEventListener("click", () => openStreetView());
+  $("open-google-maps").addEventListener("click", () => openPlaceOnGoogle());
 
   $("world-card").addEventListener("click", () => state.map.flyTo({ center: [0, 20], zoom: 2.5, pitch: 0, bearing: 0, duration: 1200 }));
   $("sheet-toggle").addEventListener("click", () => $("sidebar").classList.toggle("collapsed"));
@@ -773,7 +921,7 @@ document.addEventListener("DOMContentLoaded", () => {
   $("terrain-view").addEventListener("click", () => { state.terrain=!state.terrain; state.map.easeTo({pitch:state.terrain?58:0,duration:650}); toast(state.terrain?"3D perspective enabled. Elevation data is not connected yet.":"Map perspective reset."); });
   $("satellite-view").addEventListener("click", () => setRasterView("satellite"));
   $("offline-info").addEventListener("click", () => toast("Offline region downloads need tile storage and provider licensing. Not available in this static build yet."));
-  $("traffic-info").addEventListener("click", () => toast("Live traffic and road incidents need a licensed traffic-data provider. Not connected yet."));
+  $("traffic-info").addEventListener("click", () => toast("Live traffic requires a traffic-data API key. No live traffic feed is connected yet."));
   $("route-profile").addEventListener("change", event => { state.routeProfile=event.target.value; });
   $("nearby-more").addEventListener("click", () => $("explore-panel").scrollIntoView({behavior:"smooth",block:"start"}));
   const params=new URLSearchParams(location.search);
