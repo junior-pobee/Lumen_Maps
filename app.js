@@ -216,7 +216,8 @@ function locateUser() {
 function openDirections(place) {
   $("directions-card").classList.remove("hidden");
   $("place-preview").classList.add("hidden");
-  if (place) $("destination-input").value = place.display_name || place.name || "";\n  $("sidebar").classList.add("collapsed");\n  $("sidebar").classList.add("collapsed");
+  if (place) $("destination-input").value = place.display_name || place.name || "";
+  $("sidebar").classList.add("collapsed");
   if (state.userLocation && !$("origin-input").value) $("origin-input").value = "My location";
   setStatus("Route planner");
 }
@@ -529,7 +530,8 @@ function setRasterView(kind) {
     $("view-city").classList.add("active");
     state.map.setStyle(realisticStyle);
     state.map.setProjection({ type: "mercator" });
-    state.map.easeTo({ pitch: 0, bearing: 0, duration: 450 });\n    state.map.once("style.load", applySatelliteBase);
+    state.map.easeTo({ pitch: 0, bearing: 0, duration: 450 });
+    state.map.once("style.load", applySatelliteBase);
     $("map-status-text").textContent = "SATELLITE VIEW";
     $("map-credit").textContent = "Imagery © Esri · Roads & place labels © OpenFreeMap · MapLibre";
     toast("Satellite imagery with road and place overlays enabled.");
