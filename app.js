@@ -861,7 +861,7 @@ async function findNearby(category) {
     const longitude = Number(item.lon ?? item.center?.lon);
     const name = String(tags.name || tags.brand || "").trim();
     if (!name || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
-    const distanceKm = distanceBetweenPlaces(center, { lat: latitude, lon: longitude });
+    const distanceKm = distanceBetweenPlaces({ lat: center.lat, lon: center.lng }, { lat: latitude, lon: longitude });
     if (distanceKm > radiusKm) return;
     const address = [tags["addr:street"], tags["addr:suburb"], tags["addr:city"]].filter(Boolean).join(", ");
     const place = {
