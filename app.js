@@ -42,8 +42,9 @@ function initMap() {
   });
   state.map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-left");
   state.map.on("load", () => {
-    setStatus("World view");
+    setStatus("Finding live location");
     state.map.resize();
+    locateUser();
   });
   state.map.on("mousemove", event => {
     const { lng, lat } = event.lngLat;
