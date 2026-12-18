@@ -752,8 +752,8 @@ async function findNearby(category) {
   input.value="Nearby "+categoryLabel;
   box.innerHTML='<div class="search-empty">Finding nearby '+escapeText(categoryLabel)+'…</div>';
   box.classList.add("visible");
-  $("sidebar").classList.add("collapsed");
-  $("explore-fab").setAttribute("aria-expanded","false");
+  $("sidebar").classList.remove("collapsed");
+  $("explore-fab").setAttribute("aria-expanded","true");
   toast("Finding nearby " + categoryLabel + "…");
   const query='[out:json][timeout:25];(node'+filters[category]+'(around:5000,'+center.lat+','+center.lng+');way'+filters[category]+'(around:5000,'+center.lat+','+center.lng+');relation'+filters[category]+'(around:5000,'+center.lat+','+center.lng+'););out center tags 60;';
   const endpoints=[
