@@ -38,13 +38,27 @@ function initMap() {
     pitch: 0,
     bearing: 0,
     attributionControl: true,
-    cooperativeGestures: false
+    cooperativeGestures: false,
+    dragPan: true,
+    dragRotate: true,
+    scrollZoom: true,
+    doubleClickZoom: true,
+    touchZoomRotate: true,
+    keyboard: true,
+    trackResize: true
   });
   state.map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-left");
   state.map.on("load", () => {
     setStatus("Finding live location");
     state.map.resize();
+    state.map.dragPan.enable();
+    state.map.touchZoomRotate.enable();
+    state.map.scrollZoom.enable();
+    requestAnimationFrame(() => state.map && state.map.resize());
     locateUser(false);
+  });
+  state.map.on("error", event => {
+    if (event?.error) console.error("Lumen Maps map error:", event.error);
   });
   state.map.on("mousemove", event => {
     const { lng, lat } = event.lngLat;
@@ -253,9 +267,10 @@ function updateUserLocation(position, forceCenter = false) {
   if (!state.userMarker) {
     const element = makeMarker("#36dca6");
     element.dataset.userLocation = "true";
-    state.userMarker = new maplibregl.Marker({ element, anchor: "center" }).addTo(state.map);
+    state.userMarker = new maplibregl.Marker({ element, anchor: "center" }).setLngLat([place.lon, place.lat]).addTo(state.map);
+  } else {
+    state.userMarker.setLngLat([place.lon, place.lat]);
   }
-  state.userMarker.setLngLat([place.lon, place.lat]);
   if (forceCenter || (firstFix && !state.selected && !state.hasUserCentered)) {
     state.map.stop();
     state.map.flyTo({ center: [place.lon, place.lat], zoom: 15, speed: 1.1, curve: 1.25, essential: true });
@@ -284,7 +299,7 @@ function locateUser(forceCenter = false) {
           if (state.locationWatchId !== null) navigator.geolocation.clearWatch(state.locationWatchId);
           state.locationWatchId = null;
         }
-      }, { enableHighAccuracy: false, timeout: 60000, maximumAge: 15000 });
+      }, { enableHighAccuracy: true, timeout: 60000, maximumAge: 5000 });
     }
   }, error => {
     if (requestId !== state.locationRequestId) return;
@@ -307,7 +322,7 @@ function locateUser(forceCenter = false) {
     }
     if (error.code === 3) toast("GPS is taking longer than usual. Still trying to find your location…");
     else toast("Couldn't get a GPS fix yet. Check that device location is enabled.");
-  }, { enableHighAccuracy: false, timeout: 25000, maximumAge: 60000 });
+  }, { enableHighAccuracy: true, timeout: 30000, maximumAge: 10000 });
 }
 function openDirections(place) {
   $("directions-card").classList.remove("hidden");
@@ -542,7 +557,19 @@ document.addEventListener("DOMContentLoaded", () => {
   bindEvents();
   loadSaved();
   initMap();
-  window.addEventListener("resize", () => state.map?.resize());
+  const resizeMap = () => {
+    if (!state.map) return;
+    state.map.resize();
+    state.map.dragPan.enable();
+  };
+  window.addEventListener("resize", resizeMap, { passive: true });
+  window.addEventListener("orientationchange", () => window.setTimeout(resizeMap, 250), { passive: true });
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", resizeMap, { passive: true });
+  if ("ResizeObserver" in window) {
+    const mapObserver = new ResizeObserver(resizeMap);
+    mapObserver.observe($("map"));
+    mapObserver.observe(document.querySelector(".map-stage"));
+  }
 });
 
 function haversine(a,b) {
