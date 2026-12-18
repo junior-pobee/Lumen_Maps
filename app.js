@@ -115,12 +115,12 @@ function ensureMapEnhancements() {
       filter: ["all", ["has", "name"], ["in", ["get", "class"], ["literal", ["suburb", "quarter", "neighbourhood", "village", "hamlet", "borough", "isolated_dwelling"]]]],
       layout: {
         "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]],
-        "text-font": ["Noto Sans Regular"],
+        "text-font": ["Noto Sans Bold"],
         "text-size": ["interpolate", ["linear"], ["zoom"], 10, 10, 16, 13, 19, 15],
         "text-max-width": 10,
         "text-padding": 2,
-        "text-allow-overlap": false,
-        "text-ignore-placement": false,
+        "text-allow-overlap": true,
+        "text-ignore-placement": true,
         "symbol-sort-key": ["to-number", ["get", "rank"], 99]
       },
       paint: {
@@ -136,13 +136,13 @@ function ensureMapEnhancements() {
       filter: ["all", ["has", "name"], ["!=", ["get", "name"], ""]],
       layout: {
         "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]],
-        "text-font": ["Noto Sans Regular"],
+        "text-font": ["Noto Sans Bold"],
         "text-size": ["interpolate", ["linear"], ["zoom"], 14, 10, 17, 12, 20, 14],
         "text-max-width": 9,
         "text-padding": 2,
-        "text-allow-overlap": false,
-        "text-ignore-placement": false,
-        "text-optional": true,
+        "text-allow-overlap": true,
+        "text-ignore-placement": true,
+        "text-optional": false,
         "symbol-sort-key": ["to-number", ["get", "rank"], 99]
       },
       paint: {
@@ -167,15 +167,37 @@ function ensureMapEnhancements() {
       layout: {
         "symbol-placement": "line",
         "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]],
-        "text-font": ["Noto Sans Regular"],
+        "text-font": ["Noto Sans Bold"],
         "text-size": ["interpolate", ["linear"], ["zoom"], 12, 9, 17, 11, 20, 12],
         "text-max-angle": 30,
         "text-padding": 2,
-        "text-allow-overlap": false,
-        "text-ignore-placement": false
+        "text-allow-overlap": true,
+        "text-ignore-placement": true
       },
       paint: {
         "text-color": "#d98232"
+      }
+    },
+    {
+      id: "lumen-drainage-name-labels-v1",
+      type: "symbol",
+      source: "openmaptiles",
+      "source-layer": "waterway",
+      minzoom: 10,
+      filter: ["all", ["has", "name"], ["!=", ["get", "name"], ""]],
+      layout: {
+        "symbol-placement": "line",
+        "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]],
+        "text-font": ["Noto Sans Bold"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 10, 10, 17, 13, 20, 15],
+        "text-max-angle": 35,
+        "text-padding": 1,
+        "text-allow-overlap": true,
+        "text-ignore-placement": true,
+        "text-optional": false
+      },
+      paint: {
+        "text-color": "#269acb"
       }
     },
     {
@@ -187,10 +209,10 @@ function ensureMapEnhancements() {
       filter: ["all", ["has", "name"], ["!=", ["get", "name"], ""]],
       layout: {
         "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]],
-        "text-font": ["Noto Sans Regular"],
+        "text-font": ["Noto Sans Bold"],
         "text-size": ["interpolate", ["linear"], ["zoom"], 12, 10, 17, 13, 20, 15],
-        "text-allow-overlap": false,
-        "text-ignore-placement": false
+        "text-allow-overlap": true,
+        "text-ignore-placement": true
       },
       paint: {
         "text-color": "#58b9df"
