@@ -141,12 +141,17 @@ function geocode(query) {
       const results = await response.json();
       if (results.length) return results;
     } catch (error) {
-      if (error.name === "AbortError" || error.name === "TimeoutError") throw new Error("Place search timed out. Please try again.");
+      state.lastGeocodeAt = Date.now();
     }
     const fallback = new URL("https://photon.komoot.io/api/");
     fallback.search = new URLSearchParams({ q: query, limit: "6" });
-    const backupResponse = await fetch(fallback, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(9000) });
-    if (!backupResponse.ok) throw new Error("Place search is temporarily unavailable.");
+    let backupResponse;
+    try {
+      backupResponse = await fetch(fallback, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(12000) });
+    } catch (error) {
+      throw new Error("Search connection failed. Check your internet connection and try again.");
+    }
+    if (!backupResponse.ok) throw new Error("Place search is temporarily unavailable. Please try again.");
     const data = await backupResponse.json();
     return (data.features || []).map(feature => {
       const properties = feature.properties || {};
@@ -416,7 +421,7 @@ function bindEvents() {
     }
     searchPlaces(query);
   };
-  $("search-submit").addEventListener("click", submitPlaceSearch);
+  $("place-search-form").addEventListener("submit", event => { event.preventDefault(); submitPlaceSearch(); });
   $("search-input").addEventListener("input", event => {
     clearTimeout(state.searchTimer);
     const query = event.target.value.trim();
@@ -428,7 +433,7 @@ function bindEvents() {
     state.searchTimer = setTimeout(() => searchPlaces(query), 650);
   });
   $("search-input").addEventListener("keydown", event => {
-    if (event.key === "Enter") {
+    if (event.key === "Enter" || event.key === "Search" || event.key === "Go" || event.keyCode === 13) {
       event.preventDefault();
       submitPlaceSearch();
     }
