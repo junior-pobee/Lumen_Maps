@@ -240,3 +240,13 @@ html,body,.app-shell,.map-stage{width:100%;height:100%;min-width:0;min-height:0}
 .nearby-result-actions{display:flex;flex-direction:column;gap:6px;flex:0 0 auto}
 .nearby-result-actions button{min-height:30px;padding:6px 10px;border:1px solid rgba(150,190,235,.2);border-radius:9px;background:rgba(255,255,255,.07);color:#eaf4ff;font-size:10px;font-weight:750}
 .nearby-result-actions .nearby-result-directions{border-color:rgba(66,161,255,.48);background:linear-gradient(135deg,#238ff0,#1263bd);color:#fff}
+
+.nearby-modal{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:20px;background:rgba(2,8,17,.62);backdrop-filter:blur(9px)}
+.nearby-modal.hidden{display:none!important}
+.nearby-modal-card{width:min(540px,100%);max-height:min(78dvh,720px);display:flex;flex-direction:column;overflow:hidden;border:1px solid rgba(145,190,238,.24);border-radius:22px;background:linear-gradient(155deg,rgba(17,34,56,.99),rgba(5,15,29,.99));box-shadow:0 24px 80px rgba(0,0,0,.55)}
+.nearby-modal-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:20px 20px 14px;border-bottom:1px solid rgba(255,255,255,.09)}
+.nearby-modal-heading h2{margin:5px 0 5px;font-size:21px;font-weight:850;letter-spacing:-.035em}
+.nearby-modal-heading p{margin:0;color:#9db0c8;font-size:11px;line-height:1.5}
+.nearby-modal-results{min-height:70px;overflow-y:auto;padding:5px 10px 12px}
+body.nearby-modal-open .sidebar.nearby-sidebar-hidden,body.nearby-modal-open .explore-fab.nearby-sidebar-hidden{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:opacity .2s ease,visibility .2s ease}
+@media(max-width:759px){.nearby-modal{padding:12px}.nearby-modal-card{max-height:72dvh;border-radius:19px}.nearby-modal-heading{padding:16px 15px 12px}}
