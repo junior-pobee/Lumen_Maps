@@ -19,9 +19,9 @@
   <link rel="preconnect" href="https://nominatim.openstreetmap.org">
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./lumen-glass.css?v=20261218-places-search-poi-v6">
+  <link rel="stylesheet" href="./lumen-glass.css?v=20261218-navigation-discovery-v7">
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" defer></script>
-  <script src="./app.js?v=20261218-places-search-poi-v6" defer></script>
+  <script src="./app.js?v=20261218-navigation-discovery-v7" defer></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
@@ -100,7 +100,7 @@
               <button class="tool-chip" id="weather-layer">Weather radar</button>
               <button class="tool-chip" id="terrain-view">3D terrain</button>
               <button class="tool-chip" id="satellite-view">Satellite</button>
-              <button class="tool-chip" id="traffic-info">Traffic</button>
+              <button class="tool-chip" id="traffic-info">Live traffic</button><button class="tool-chip" id="street-view">Street View</button>
               <button class="tool-chip" id="coordinates-tool">Coordinates</button>
               <button class="tool-chip" id="share-map">Share map</button>
               <button class="tool-chip" id="offline-info">Offline maps</button>
@@ -116,7 +116,7 @@
       <div class="place-preview hidden" id="place-preview">
         <button class="preview-close" id="preview-close" aria-label="Close place details">×</button>
         <span class="eyebrow">MAP LOCATION</span><h3 id="preview-title">Selected place</h3><p id="preview-description">Explore this location on the map.</p>
-        <div class="preview-actions"><button class="primary-button" id="directions-from-place">Directions <span>↗</span></button><button class="secondary-button" id="save-place">＋ Save</button></div>
+        <div class="place-photo-wrap hidden" id="place-photo-wrap"><img id="place-photo" alt="Place photograph"></div><div class="preview-actions"><button class="primary-button" id="directions-from-place">Directions <span>↗</span></button><button class="secondary-button" id="save-place">＋ Save</button></div><div class="place-extra-actions"><button class="tool-chip" id="street-view">Street View</button><button class="tool-chip" id="open-google-maps">Open in Google Maps</button></div>
       </div>
       <div class="directions-card hidden" id="directions-card">
         <div class="directions-heading"><div><span class="eyebrow">ROUTE PLANNER</span><h3>Where to?</h3></div><button class="preview-close" id="close-directions" aria-label="Close directions">×</button></div>
