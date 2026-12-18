@@ -30,7 +30,7 @@ button{color:inherit;cursor:pointer}
 .voice-search{display:grid;place-items:center;width:28px;height:28px;flex:0 0 28px;border:0;border-radius:50%;background:transparent;color:#9eafc5}
 .voice-search svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .profile-button{display:grid;place-items:center;width:40px;height:40px;flex:0 0 40px;border:1px solid rgba(255,255,255,.28);border-radius:50%;background:linear-gradient(145deg,#a5caff,#5b78b8);color:#071426;font-size:12px;font-weight:900;box-shadow:0 4px 14px rgba(0,0,0,.2)}
-.search-results{display:none;position:absolute;left:14px;right:64px;bottom:calc(100% + 9px);z-index:100;max-height:42dvh;overflow:auto;padding:6px;border:1px solid var(--line);border-radius:17px;background:rgba(8,18,33,.98);box-shadow:0 16px 40px rgba(0,0,0,.35)}
+.search-results{display:none;position:absolute;left:14px;right:64px;top:76px;bottom:auto;z-index:100;max-height:42dvh;overflow:auto;padding:6px;border:1px solid var(--line);border-radius:17px;background:rgba(8,18,33,.98);box-shadow:0 16px 40px rgba(0,0,0,.35)}
 .search-results.visible{display:block}
 .search-result{display:flex;align-items:center;gap:11px;width:100%;padding:12px;border:0;border-radius:11px;background:transparent;text-align:left}
 .search-result:hover{background:rgba(255,255,255,.08)}
