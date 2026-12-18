@@ -185,3 +185,8 @@ body.map-expanded-active .map-status{top:18px}
  .toast{bottom:100px}
  body.map-expanded-active .map-credit{bottom:8px}
 }
+
+.search-submit{display:grid;place-items:center;width:28px;height:28px;flex:0 0 28px;padding:0;border:0;border-radius:50%;background:transparent;color:#a9bdd6;cursor:pointer}
+.search-submit:hover,.search-submit:focus-visible{background:rgba(80,157,255,.18);color:#fff;outline:none}
+.search-submit svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.search-empty{padding:14px;color:#b9c9dd;font-size:13px;line-height:1.45}
