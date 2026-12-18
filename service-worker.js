@@ -1,11 +1,11 @@
 const CACHE_PREFIX = "lumen-maps-";
-const CACHE_NAME = CACHE_PREFIX + "pwa-v22";
+const CACHE_NAME = CACHE_PREFIX + "pwa-v23";
 const APP_SCOPE = new URL(self.registration.scope);
 const APP_URLS = [
   new URL("./", APP_SCOPE).href,
   new URL("./index.html", APP_SCOPE).href,
-  new URL("./app.js?v=20261218-mobile-explore-map-detail-v1", APP_SCOPE).href,
-  new URL("./lumen-glass.css?v=20261218-mobile-explore-map-detail-v1", APP_SCOPE).href,
+  new URL("./app.js?v=20261218-explore-panel-map-layers-v2", APP_SCOPE).href,
+  new URL("./lumen-glass.css?v=20261218-explore-panel-map-layers-v2", APP_SCOPE).href,
   new URL("./grand-lumen-icon.svg", APP_SCOPE).href,
   new URL("./icons/grand-lumen-icon.svg", APP_SCOPE).href,
   new URL("./icons/grand-lumen-192.png", APP_SCOPE).href,
