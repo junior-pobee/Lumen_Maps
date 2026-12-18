@@ -231,3 +231,12 @@ html,body,.app-shell,.map-stage{width:100%;height:100%;min-width:0;min-height:0}
 .lumen-location-marker svg{position:relative;z-index:1;width:26px;height:26px;display:block}
 @keyframes lumen-location-pulse{0%{transform:scale(.78);opacity:.85}100%{transform:scale(1.8);opacity:0}}
 100%{transform:translateX(-50%) scale(1.75);opacity:0}}
+
+.nearby-result{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 12px;border-bottom:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.025)}
+.nearby-result-details{display:grid;gap:4px;min-width:0;flex:1}
+.nearby-result-name{color:#f2f7ff;font-size:13px;font-weight:800;line-height:1.3;overflow-wrap:anywhere}
+.nearby-result-address{color:#a9bdd6;font-size:10px;line-height:1.35}
+.nearby-result-distance{color:#69baff;font-size:11px;font-weight:750}
+.nearby-result-actions{display:flex;flex-direction:column;gap:6px;flex:0 0 auto}
+.nearby-result-actions button{min-height:30px;padding:6px 10px;border:1px solid rgba(150,190,235,.2);border-radius:9px;background:rgba(255,255,255,.07);color:#eaf4ff;font-size:10px;font-weight:750}
+.nearby-result-actions .nearby-result-directions{border-color:rgba(66,161,255,.48);background:linear-gradient(135deg,#238ff0,#1263bd);color:#fff}
