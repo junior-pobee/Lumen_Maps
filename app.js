@@ -11,7 +11,7 @@ const globeStyle = {
   projection: { type: "globe" },
   sky: { "sky-color": "#c9e4f1", "horizon-color": "#eef4f5", "fog-color": "#d9e9ed", "sky-horizon-blend": 0.7 }
 };
-const realisticStyle = "https://tiles.openfreemap.org/styles/dark";
+const realisticStyle = "https://tiles.openfreemap.org/styles/fiord";
 
 function toast(message) {
   const node = $("toast");
@@ -360,8 +360,8 @@ function setMapView(view) {
   } else {
     state.map.setStyle(realisticStyle);
     state.map.setProjection({ type: "mercator" });
-    state.map.easeTo({ center: state.userLocation ? [state.userLocation.lon, state.userLocation.lat] : [0, 18], zoom: state.userLocation ? 14.5 : 2.7, pitch: 48, bearing: -12, duration: 1100 });
-    $("map-status-text").textContent = "STANDARD MAP";
+    state.map.easeTo({ center: state.userLocation ? [state.userLocation.lon, state.userLocation.lat] : [0, 18], zoom: state.userLocation ? 14.5 : 2.7, pitch: 0, bearing: 0, duration: 850 });
+    $("map-status-text").textContent = "STREET MAP";
     $("map-credit").textContent = "© OpenStreetMap contributors · OpenFreeMap · MapLibre";
   }
 }
@@ -378,7 +378,7 @@ function toggleExpandedMap(force) {
   requestAnimationFrame(() => state.map?.resize());
   window.setTimeout(() => state.map?.resize(), 220);
   if (expanded) setStatus("Expanded map view");
-  else if (state.map) setStatus(state.layer === "globe" ? "Global globe" : "Satellite city view");
+  else if (state.map) setStatus(state.layer === "globe" ? "Global globe" : "Street map");
 }
 
 function bindEvents() {
