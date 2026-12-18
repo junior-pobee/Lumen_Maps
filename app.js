@@ -722,11 +722,11 @@ function setMode(mode) {
   }
   if (mode === "explore" || mode === "saved") $("sidebar").classList.remove("collapsed");
 }
-function renderNearbyResults(places, categoryLabel) {
+function renderNearbyResults(places, categoryLabel, radiusKm = 150) {
   const box = $("nearby-modal-results");
   box.replaceChildren();
   if (!places.length) {
-    box.innerHTML = '<div class="search-empty">No named ' + escapeText(categoryLabel) + ' found within 5 km of this area.</div>';
+    box.innerHTML = '<div class="search-empty">No named ' + escapeText(categoryLabel) + ' found within ' + radiusKm + ' km of this area.</div>';
     box.classList.add("visible");
     return;
   }
@@ -795,7 +795,7 @@ function normalizeNearbyPlaces(elements, center, radiusKm) {
     if (distanceKm > radiusKm) return;
     const address = [tags["addr:street"], tags["addr:suburb"], tags["addr:city"]].filter(Boolean).join(", ");
     const place = { lat: latitude, lon: longitude, name, display_name: address || name, distanceKm, tags };
-    const key = name.toLowerCase().replace(/\\s+/g, " ") + "|" + latitude.toFixed(4) + "|" + longitude.toFixed(4);
+    const key = name.toLowerCase().replace(/\s+/g, " ") + "|" + latitude.toFixed(4) + "|" + longitude.toFixed(4);
     const existing = unique.get(key);
     if (!existing || distanceKm < existing.distanceKm) unique.set(key, place);
   });
@@ -863,7 +863,7 @@ async function findNearby(category) {
   if (cached && Array.isArray(cached.places)) {
     state.nearbyPlaces = cached.places;
     showNearbyPlacesOnMap(state.nearbyPlaces);
-    renderNearbyResults(state.nearbyPlaces, categoryLabel);
+    renderNearbyResults(state.nearbyPlaces, categoryLabel, cached.radiusKm || 150);
     $("nearby-modal-subtitle").textContent = "Showing saved nearby results · Updating in the background";
   }
   const endpoints = [
@@ -873,12 +873,11 @@ async function findNearby(category) {
   const radii = [15, 50, 100, 150];
   let lastError = "";
   let found = [];
-  let searchedRadius = 15;
+  let foundRadius = 0;
   for (const radiusKm of radii) {
     if (requestId !== state.searchRequestId) return;
-    searchedRadius = radiusKm;
     const metres = radiusKm * 1000;
-    const query = '[out:json][timeout:20];(node' + filters[category] + '(around:' + metres + ',' + center.lat + ',' + center.lng + ');way' + filters[category] + '(around:' + metres + ',' + center.lat + ',' + center.lng + ');relation' + filters[category] + '(around:' + metres + ',' + center.lat + ',' + center.lng + '););out center tags 100;';
+    const query = '[out:json][timeout:20];(node' + filters[category] + '(around:' + metres + ',' + center.lat + ',' + center.lng + ');way' + filters[category] + '(around:' + metres + ',' + center.lat + ',' + center.lng + ');relation' + filters[category] + '(around:' + metres + ',' + center.lat + ',' + center.lng + '););out center tags 300;';
     let data = null;
     for (const endpoint of endpoints) {
       try {
@@ -911,17 +910,21 @@ async function findNearby(category) {
       }
       break;
     }
-    found = normalizeNearbyPlaces(data.elements, center, radiusKm);
-    if (found.length) {
-      state.nearbyPlaces = found;
-      showNearbyPlacesOnMap(found);
-      renderNearbyResults(found, categoryLabel);
-      $("nearby-modal-subtitle").textContent = "Closest matching places within " + radiusKm + " km";
-      try {
-        localStorage.setItem(cacheKey, JSON.stringify({ savedAt: Date.now(), places: found }));
-      } catch (error) {}
-      break;
+    const radiusResults = normalizeNearbyPlaces(data.elements, center, radiusKm);
+    if (radiusResults.length >= found.length) {
+      found = radiusResults;
+      foundRadius = radiusKm;
+      if (found.length) {
+        state.nearbyPlaces = found;
+        showNearbyPlacesOnMap(found);
+        renderNearbyResults(found, categoryLabel, radiusKm);
+        $("nearby-modal-subtitle").textContent = "Showing " + found.length + " closest matching " + categoryLabel + " within " + radiusKm + " km";
+        try {
+          localStorage.setItem(cacheKey, JSON.stringify({ savedAt: Date.now(), radiusKm, places: found }));
+        } catch (error) {}
+      }
     }
+    if (found.length >= 4) break;
   }
   if (requestId !== state.searchRequestId) return;
   if (!found.length && cached && Array.isArray(cached.places)) {
@@ -931,11 +934,13 @@ async function findNearby(category) {
   if (!found.length && !lastError) {
     state.nearbyPlaces = [];
     showNearbyPlacesOnMap([]);
-    renderNearbyResults([], categoryLabel);
+    renderNearbyResults([], categoryLabel, 150);
     $("nearby-modal-subtitle").textContent = "No matching places found within 150 km";
-  } else if (!found.length && !cached) {
+  } else if (!found.length && !cached && lastError) {
     console.warn("Lumen Maps nearby search failed:", lastError);
     box.innerHTML = '<div class="search-empty">Nearby ' + escapeText(categoryLabel) + ' could not load. Please try again when connected.</div>';
+  } else if (found.length && foundRadius) {
+    $("nearby-modal-subtitle").textContent = "Showing " + found.length + " closest matching " + categoryLabel + " within " + foundRadius + " km";
   }
 }
 function setMapView(view) {
