@@ -723,7 +723,7 @@ function setMode(mode) {
   if (mode === "explore" || mode === "saved") $("sidebar").classList.remove("collapsed");
 }
 function renderNearbyResults(places, categoryLabel) {
-  const box = $("search-results");
+  const box = $("nearby-modal-results");
   box.replaceChildren();
   if (!places.length) {
     box.innerHTML = '<div class="search-empty">No named ' + escapeText(categoryLabel) + ' found within 5 km of this area.</div>';
