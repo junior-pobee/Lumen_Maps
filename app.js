@@ -1124,7 +1124,18 @@ function bindEvents() {
   document.addEventListener("click", event => {
     if (!event.target.closest(".top-search")) $("search-results").classList.remove("visible");
   });
-  $("locate-button").addEventListener("click", () => locateUser(true));
+  $("locate-button").addEventListener("click", () => {
+    state.selected = null;
+    if (state.marker) {
+      state.marker.remove();
+      state.marker = null;
+    }
+    $("place-preview").classList.add("hidden");
+    $("search-input").value = "";
+    $("search-results").classList.remove("visible");
+    setStatus("Live location");
+    locateUser(true);
+  });
   $("locate-card").addEventListener("click", () => locateUser(true));
   $("zoom-in").addEventListener("click", () => state.map.zoomIn({ duration: 300 }));
   $("zoom-out").addEventListener("click", () => state.map.zoomOut({ duration: 300 }));
