@@ -126,8 +126,8 @@ function ensureMapEnhancements() {
       paint: {
         "text-color": "#000000",
         "text-halo-color": "#ffffff",
-        "text-halo-width": 1.5,
-        "text-halo-blur": 0.4
+        "text-halo-width": 0.55,
+        "text-halo-blur": 0.15
       }
     },
     {
@@ -151,8 +151,8 @@ function ensureMapEnhancements() {
       paint: {
         "text-color": "#000000",
         "text-halo-color": "#ffffff",
-        "text-halo-width": 1.6,
-        "text-halo-blur": 0.5
+        "text-halo-width": 0.55,
+        "text-halo-blur": 0.15
       }
     },
     {
@@ -175,7 +175,7 @@ function ensureMapEnhancements() {
       paint: {
         "text-color": "#000000",
         "text-halo-color": "#ffffff",
-        "text-halo-width": 1.4
+        "text-halo-width": 0.5
       }
     },
     {
