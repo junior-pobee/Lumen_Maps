@@ -11,7 +11,7 @@ const globeStyle = {
   projection: { type: "globe" },
   sky: { "sky-color": "#c9e4f1", "horizon-color": "#eef4f5", "fog-color": "#d9e9ed", "sky-horizon-blend": 0.7 }
 };
-const realisticStyle = "https://tiles.openfreemap.org/styles/fiord";
+const realisticStyle = "https://tiles.openfreemap.org/styles/liberty";
 
 function toast(message) {
   const node = $("toast");
@@ -25,66 +25,102 @@ function setStatus(value) {
 }
 function ensureMapEnhancements() {
   if (!state.map || !state.map.isStyleLoaded() || !state.map.getSource("openmaptiles")) return;
-  const firstSymbol = state.map.getStyle().layers.find(layer => layer.type === "symbol")?.id;
-  if (!state.map.getLayer("lumen-poi-dots")) {
-    state.map.addLayer({
-      id: "lumen-poi-dots",
-      type: "circle",
-      source: "openmaptiles",
-      "source-layer": "poi",
-      minzoom: 13.2,
-      filter: ["all", ["has", "name"], ["!=", ["get", "name"], ""]],
-      paint: {
-        "circle-radius": ["interpolate", ["linear"], ["zoom"], 13, 2.5, 17, 5],
-        "circle-color": ["match", ["get", "class"], ["food_and_drink", "restaurant", "cafe"], "#f2a65a", ["education", "school", "college", "university"], "#61b8ff", ["health", "hospital", "pharmacy"], "#59d5b1", ["shop", "shopping"], "#a99aff", "#74c9ef"],
-        "circle-stroke-color": "#eaf4ff",
-        "circle-stroke-width": 1.1,
-        "circle-opacity": 0.96
-      }
-    }, firstSymbol);
+  const layers = state.map.getStyle().layers || [];
+  const firstSymbol = layers.find(layer => layer.type === "symbol")?.id;
+  try {
+    if (!state.map.getLayer("lumen-building-footprints")) {
+      const layer = {
+        id: "lumen-building-footprints",
+        type: "fill",
+        source: "openmaptiles",
+        "source-layer": "building",
+        minzoom: 13,
+        paint: {
+          "fill-color": "#52769d",
+          "fill-opacity": 0.58,
+          "fill-outline-color": "#8db8e6"
+        }
+      };
+      if (firstSymbol) state.map.addLayer(layer, firstSymbol);
+      else state.map.addLayer(layer);
+    }
+  } catch (error) {
+    console.warn("Lumen Maps building footprints unavailable:", error);
   }
-  if (!state.map.getLayer("lumen-poi-labels")) {
-    state.map.addLayer({
-      id: "lumen-poi-labels",
-      type: "symbol",
-      source: "openmaptiles",
-      "source-layer": "poi",
-      minzoom: 14.6,
-      filter: ["all", ["has", "name"], ["!=", ["get", "name"], ""]],
-      layout: {
-        "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]],
-        "text-font": ["Noto Sans Regular"],
-        "text-size": ["interpolate", ["linear"], ["zoom"], 14.5, 9, 18, 12],
-        "text-offset": [0, 1.05],
-        "text-anchor": "top",
-        "text-max-width": 11,
-        "text-optional": true,
-        "symbol-sort-key": ["coalesce", ["get", "rank"], 10]
-      },
-      paint: {
-        "text-color": "#f1f6ff",
-        "text-halo-color": "#172a43",
-        "text-halo-width": 1.4,
-        "text-halo-blur": 0.35
-      }
-    });
+  try {
+    if (!state.map.getLayer("lumen-buildings-3d")) {
+      const layer = {
+        id: "lumen-buildings-3d",
+        type: "fill-extrusion",
+        source: "openmaptiles",
+        "source-layer": "building",
+        minzoom: 14.2,
+        paint: {
+          "fill-extrusion-color": "#7399c2",
+          "fill-extrusion-height": ["max", ["coalesce", ["get", "render_height"], ["get", "height"], ["*", ["coalesce", ["get", "render_min_height"], 0], 0], 6], 6],
+          "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], ["get", "min_height"], 0],
+          "fill-extrusion-opacity": 0.78,
+          "fill-extrusion-vertical-gradient": true
+        }
+      };
+      if (firstSymbol) state.map.addLayer(layer, firstSymbol);
+      else state.map.addLayer(layer);
+    }
+  } catch (error) {
+    console.warn("Lumen Maps 3D buildings unavailable:", error);
   }
-  if (!state.map.getLayer("lumen-buildings-3d")) {
-    state.map.addLayer({
-      id: "lumen-buildings-3d",
-      type: "fill-extrusion",
-      source: "openmaptiles",
-      "source-layer": "building",
-      minzoom: 15.4,
-      filter: ["all", ["match", ["geometry-type"], ["Polygon", "MultiPolygon"], true, false]],
-      paint: {
-        "fill-extrusion-color": "#6686ad",
-        "fill-extrusion-height": ["max", ["coalesce", ["get", "render_height"], 0], 5],
-        "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
-        "fill-extrusion-opacity": 0.42,
-        "fill-extrusion-vertical-gradient": true
-      }
-    });
+  try {
+    if (!state.map.getLayer("lumen-poi-dots")) {
+      const layer = {
+        id: "lumen-poi-dots",
+        type: "circle",
+        source: "openmaptiles",
+        "source-layer": "poi",
+        minzoom: 12.5,
+        filter: ["all", ["has", "name"], ["!=", ["get", "name"], ""]],
+        paint: {
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 12.5, 2.8, 17, 5.5],
+          "circle-color": ["match", ["get", "class"], ["food_and_drink", "restaurant", "cafe"], "#f2a65a", ["education", "school", "college", "university"], "#61b8ff", ["health", "hospital", "pharmacy"], "#59d5b1", ["shop", "shopping"], "#a99aff", "#74c9ef"],
+          "circle-stroke-color": "#eaf4ff",
+          "circle-stroke-width": 1.1,
+          "circle-opacity": 0.96
+        }
+      };
+      if (firstSymbol) state.map.addLayer(layer, firstSymbol);
+      else state.map.addLayer(layer);
+    }
+  } catch (error) {
+    console.warn("Lumen Maps POI markers unavailable:", error);
+  }
+  try {
+    if (!state.map.getLayer("lumen-poi-labels")) {
+      state.map.addLayer({
+        id: "lumen-poi-labels",
+        type: "symbol",
+        source: "openmaptiles",
+        "source-layer": "poi",
+        minzoom: 13.5,
+        filter: ["all", ["has", "name"], ["!=", ["get", "name"], ""]],
+        layout: {
+          "text-field": ["coalesce", ["get", "name:en"], ["get", "name_en"], ["get", "name"]],
+          "text-font": ["Noto Sans Regular"],
+          "text-size": ["interpolate", ["linear"], ["zoom"], 13.5, 9, 18, 12],
+          "text-offset": [0, 1.05],
+          "text-anchor": "top",
+          "text-max-width": 11,
+          "text-optional": true,
+          "symbol-sort-key": ["coalesce", ["get", "rank"], 10]
+        },
+        paint: {
+          "text-color": "#f1f6ff",
+          "text-halo-color": "#172a43",
+          "text-halo-width": 1.5,
+          "text-halo-blur": 0.35
+        }
+      });
+    }
+  } catch (error) {
+    console.warn("Lumen Maps POI labels unavailable:", error);
   }
 }
 function initMap() {
@@ -122,6 +158,13 @@ function initMap() {
     locateUser(false);
   });
   state.map.on("style.load", ensureMapEnhancements);
+  state.map.on("idle", ensureMapEnhancements);
+  state.map.on("zoomend", () => {
+    if (!state.map) return;
+    const zoom = state.map.getZoom();
+    if (zoom >= 15.2 && state.map.getPitch() < 20) state.map.easeTo({ pitch: 42, duration: 650 });
+    if (zoom < 13.5 && state.map.getPitch() > 5) state.map.easeTo({ pitch: 0, duration: 650 });
+  });
   state.map.on("error", event => {
     if (event?.error) console.error("Lumen Maps map error:", event.error);
   });
