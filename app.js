@@ -877,7 +877,7 @@ async function findNearby(category) {
   for (const radiusKm of radii) {
     if (requestId !== state.searchRequestId) return;
     const metres = radiusKm * 1000;
-    const query = '[out:json][timeout:20];(node' + filters[category] + '(around:' + metres + ',' + center.lat + ',' + center.lng + ');way' + filters[category] + '(around:' + metres + ',' + center.lat + ',' + center.lng + ');relation' + filters[category] + '(around:' + metres + ',' + center.lat + ',' + center.lng + '););out center tags 300;';
+    const query = '[out:json][timeout:20];(node' + filters[category] + '(around:' + metres + ',' + center.lat + ',' + center.lng + ');way' + filters[category] + '(around:' + metres + ',' + center.lat + ',' + center.lng + ');relation' + filters[category] + '(around:' + metres + ',' + center.lat + ',' + center.lng + '););out center tags;';
     let data = null;
     for (const endpoint of endpoints) {
       try {
