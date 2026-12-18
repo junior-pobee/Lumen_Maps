@@ -124,7 +124,7 @@ function ensureMapEnhancements() {
         "symbol-sort-key": ["to-number", ["get", "rank"], 99]
       },
       paint: {
-        "text-color": "#46515c",
+        "text-color": "#000000",
         "text-halo-color": "#ffffff",
         "text-halo-width": 1.5,
         "text-halo-blur": 0.4
@@ -149,7 +149,7 @@ function ensureMapEnhancements() {
         "symbol-sort-key": ["to-number", ["get", "rank"], 99]
       },
       paint: {
-        "text-color": "#273746",
+        "text-color": "#000000",
         "text-halo-color": "#ffffff",
         "text-halo-width": 1.6,
         "text-halo-blur": 0.5
@@ -173,7 +173,7 @@ function ensureMapEnhancements() {
         "text-ignore-placement": false
       },
       paint: {
-        "text-color": "#59636d",
+        "text-color": "#000000",
         "text-halo-color": "#ffffff",
         "text-halo-width": 1.4
       }
@@ -193,7 +193,7 @@ function ensureMapEnhancements() {
         "text-ignore-placement": false
       },
       paint: {
-        "text-color": "#287fa8",
+        "text-color": "#000000",
         "text-halo-color": "#ffffff",
         "text-halo-width": 1.5
       }
