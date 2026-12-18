@@ -149,6 +149,7 @@ body.map-expanded-active .map-status{top:18px}
 .sidebar{z-index:20}
 .sidebar.collapsed{height:auto;max-height:90px;left:0;right:0;bottom:0;padding:0 78px max(15px,env(safe-area-inset-bottom)) 12px;border:0;border-radius:0;background:linear-gradient(180deg,transparent,rgba(3,10,20,.22));box-shadow:none;backdrop-filter:none;overflow:visible}
 .sidebar.collapsed .sheet-handle,.sidebar.collapsed .sheet-content{display:none}
+.mobile-explore-trigger{display:none}
 .sidebar.collapsed .sheet-search-row{height:58px;min-height:58px;padding:0}
 .sidebar.collapsed .top-search{height:50px;border:1px solid rgba(170,202,240,.18);border-radius:28px;background:rgba(12,24,42,.94);box-shadow:0 10px 35px rgba(0,0,0,.36),inset 0 1px rgba(255,255,255,.08);backdrop-filter:blur(28px)}
 .sidebar.collapsed .top-search input{font-size:14px}
