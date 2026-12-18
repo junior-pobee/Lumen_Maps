@@ -19,9 +19,9 @@
   <link rel="preconnect" href="https://nominatim.openstreetmap.org">
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./lumen-glass.css?v=20261218-search-fix-v1">
+  <link rel="stylesheet" href="./lumen-glass.css?v=20261218-search-ime-form-v2">
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" defer></script>
-  <script src="./app.js?v=20261218-search-fix-v1" defer></script>
+  <script src="./app.js?v=20261218-search-ime-form-v2" defer></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
@@ -50,11 +50,11 @@
       <section class="sidebar collapsed" id="sidebar" aria-label="Explore places">
         <button class="sheet-handle" id="sheet-toggle" aria-label="Expand places panel"><span></span></button>
         <div class="sheet-search-row">
-          <div class="top-search">
-            <button class="search-submit" id="search-submit" type="button" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></button>
-            <input id="search-input" type="search" placeholder="Search Maps" autocomplete="off" aria-label="Search places">
+          <form class="top-search" id="place-search-form" role="search">
+            <button class="search-submit" id="search-submit" type="submit" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></button>
+            <input id="search-input" type="search" placeholder="Search Maps" autocomplete="off" enterkeyhint="search" aria-label="Search places">
             <button class="voice-search" id="voice-search" type="button" aria-label="Voice search"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg></button>
-          </div>
+          </form>
           <button class="profile-button" id="profile-button" aria-label="Profile">LM</button>
         </div>
         <div class="search-results" id="search-results" role="listbox"></div>
