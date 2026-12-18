@@ -722,42 +722,98 @@ function setMode(mode) {
   if (mode === "explore" || mode === "saved") $("sidebar").classList.remove("collapsed");
 }
 async function findNearby(category) {
-  const center = state.map.getCenter();
+  if (!state.map || !state.map.isStyleLoaded()) {
+    toast("The map is still loading. Try nearby places again in a moment.");
+    return;
+  }
+  const center = state.userLocation
+    ? { lat: state.userLocation.lat, lng: state.userLocation.lon }
+    : state.map.getCenter();
   const labels = { restaurant:"restaurants",cafe:"cafés",supermarket:"markets",hotel:"hotels",hospital:"hospitals",fuel:"fuel stations",school:"schools",bank:"banks",police:"police stations",museum:"museums",attraction:"attractions",pharmacy:"pharmacies" };
-  const filters = { restaurant:'["amenity"="restaurant"]',cafe:'["amenity"="cafe"]',supermarket:'["shop"~"supermarket|convenience|mall"]',hotel:'["tourism"~"hotel|guest_house"]',hospital:'["amenity"~"hospital|clinic"]',fuel:'["amenity"="fuel"]',school:'["amenity"="school"]',bank:'["amenity"="bank"]',police:'["amenity"="police"]',museum:'["tourism"="museum"]',attraction:'["tourism"~"attraction|viewpoint"]',pharmacy:'["amenity"="pharmacy"]' };
+  const filters = {
+    restaurant:'["amenity"="restaurant"]',
+    cafe:'["amenity"="cafe"]',
+    supermarket:'["shop"~"supermarket|convenience|mall|marketplace"]',
+    hotel:'["tourism"~"hotel|guest_house"]',
+    hospital:'["amenity"~"hospital|clinic"]',
+    fuel:'["amenity"="fuel"]',
+    school:'["amenity"="school"]',
+    bank:'["amenity"="bank"]',
+    police:'["amenity"="police"]',
+    museum:'["tourism"="museum"]',
+    attraction:'["tourism"~"attraction|viewpoint"]',
+    pharmacy:'["amenity"="pharmacy"]'
+  };
   if (!filters[category]) return;
   $("sidebar").classList.add("collapsed");
   $("explore-fab").setAttribute("aria-expanded","false");
   toast("Finding nearby " + labels[category] + "…");
-  const query='[out:json][timeout:18];(node'+filters[category]+'(around:5000,'+center.lat+','+center.lng+');way'+filters[category]+'(around:5000,'+center.lat+','+center.lng+');relation'+filters[category]+'(around:5000,'+center.lat+','+center.lng+'););out center tags 35;';
-  const endpoints=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
-  let data;
+  const query='[out:json][timeout:25];(node'+filters[category]+'(around:5000,'+center.lat+','+center.lng+');way'+filters[category]+'(around:5000,'+center.lat+','+center.lng+');relation'+filters[category]+'(around:5000,'+center.lat+','+center.lng+'););out center tags 60;';
+  const endpoints=[
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter"
+  ];
+  let data=null;
+  let lastError="";
   for (const endpoint of endpoints) {
     try {
-      const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"data="+encodeURIComponent(query),signal:AbortSignal.timeout(22000)});
-      if(response.ok){data=await response.json();break;}
-    } catch(error) {}
+      const response=await fetch(endpoint,{
+        method:"POST",
+        headers:{"Accept":"application/json","Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},
+        body:"data="+encodeURIComponent(query),
+        signal:AbortSignal.timeout(30000),
+        cache:"no-store"
+      });
+      if (!response.ok) {
+        lastError="HTTP "+response.status+" from nearby places provider";
+        continue;
+      }
+      const result=await response.json();
+      if (!Array.isArray(result.elements)) {
+        lastError="The nearby places provider returned an unexpected response";
+        continue;
+      }
+      data=result;
+      break;
+    } catch(error) {
+      lastError=error?.name==="TimeoutError"?"Nearby places provider timed out":"Could not connect to nearby places provider";
+      console.warn("Lumen Maps nearby provider failed:",endpoint,error);
+    }
   }
-  if(!data) { toast("Nearby places are temporarily unavailable. Try again shortly.");return; }
+  if (!data) {
+    console.warn("Lumen Maps nearby search failed:",lastError);
+    toast("Nearby places could not connect right now. Please try again shortly.");
+    return;
+  }
   state.nearbyMarkers.forEach(marker=>marker.remove());
   state.nearbyMarkers=[];
   state.nearbyPlaces=(data.elements||[]).map(item=>{
     const tags=item.tags||{};
-    return {lat:Number(item.lat??item.center?.lat),lon:Number(item.lon??item.center?.lon),name:tags.name||tags.brand||labels[category],display_name:[tags.name||tags.brand||labels[category],tags["addr:street"],tags["addr:city"],tags.phone].filter(Boolean).join(", "),tags};
+    return {
+      lat:Number(item.lat??item.center?.lat),
+      lon:Number(item.lon??item.center?.lon),
+      name:tags.name||tags.brand||labels[category],
+      display_name:[tags.name||tags.brand||labels[category],tags["addr:street"],tags["addr:city"],tags.phone].filter(Boolean).join(", "),
+      tags
+    };
   }).filter(item=>Number.isFinite(item.lat)&&Number.isFinite(item.lon)&&item.name);
   state.nearbyPlaces.forEach(place=>{
     const el=document.createElement("button");
-    el.type="button";el.className="nearby-map-marker";el.textContent="•";el.title=place.name;
+    el.type="button";
+    el.className="nearby-map-marker";
+    el.textContent="•";
+    el.title=place.name;
     el.addEventListener("click",()=>showSelected(place));
     state.nearbyMarkers.push(new maplibregl.Marker({element:el,anchor:"center"}).setLngLat([place.lon,place.lat]).addTo(state.map));
   });
-  const unique=state.nearbyPlaces;
-  if(unique.length) {
+  if(state.nearbyPlaces.length) {
     const bounds=new maplibregl.LngLatBounds();
-    unique.forEach(place=>bounds.extend([place.lon,place.lat]));
+    state.nearbyPlaces.forEach(place=>bounds.extend([place.lon,place.lat]));
     state.map.fitBounds(bounds,{padding:90,maxZoom:15,duration:750});
-    toast(unique.length+" nearby places found.");
-  } else toast("No nearby places found in this area.");
+    toast(state.nearbyPlaces.length+" nearby places found.");
+  } else {
+    toast("No nearby places found within 5 km.");
+  }
 }
 
 function setMapView(view) {
