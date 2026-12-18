@@ -110,7 +110,7 @@
             <p class="tool-hint" id="tool-hint">Measure, explore map layers and share a location.</p>
             <div class="map-view-switch" role="group" aria-label="Map appearance"><button class="view-option" id="view-globe" type="button">Globe</button><button class="view-option active" id="view-city" type="button">Standard map</button></div>
           </section>
-          <div class="sidebar-footer"><span class="status-indicator"></span> Lumen Maps · Discover more</div>
+          <div class="sidebar-footer"><span class="status-indicator"></span> Lumen Maps · Discover more<button class="install-app-button hidden" id="install-app" type="button">Install app</button></div>
         </div>
       </section>
       <button class="explore-fab" id="explore-fab" type="button" aria-label="Open map features" aria-expanded="false"><span class="explore-fab-icon">⌘</span><span class="explore-fab-label">Explore</span></button>
@@ -144,5 +144,39 @@
       <div class="toast" id="toast" role="status"></div>
     </main>
   </div>
+  <script>
+    let lumenInstallPrompt = null;
+    const lumenInstallButton = document.getElementById("install-app");
+    const lumenInstallToast = message => {
+      const toast = document.getElementById("toast");
+      if (!toast) return;
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(lumenInstallToast.timer);
+      lumenInstallToast.timer = setTimeout(() => toast.classList.remove("show"), 3200);
+    };
+    window.addEventListener("beforeinstallprompt", event => {
+      event.preventDefault();
+      lumenInstallPrompt = event;
+      if (lumenInstallButton) lumenInstallButton.classList.remove("hidden");
+    });
+    window.addEventListener("appinstalled", () => {
+      lumenInstallPrompt = null;
+      if (lumenInstallButton) lumenInstallButton.classList.add("hidden");
+      lumenInstallToast("Lumen Maps has been installed.");
+    });
+    if (lumenInstallButton) {
+      lumenInstallButton.addEventListener("click", async () => {
+        if (!lumenInstallPrompt) return;
+        const promptEvent = lumenInstallPrompt;
+        lumenInstallPrompt = null;
+        await promptEvent.prompt();
+        const choice = await promptEvent.userChoice;
+        lumenInstallButton.classList.add("hidden");
+        if (choice.outcome === "accepted") lumenInstallToast("Lumen Maps installation is starting.");
+        else lumenInstallToast("Installation was cancelled. You can try again from your browser's install option.");
+      });
+    }
+  </script>
 </body>
 </html>
