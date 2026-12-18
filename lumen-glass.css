@@ -316,3 +316,36 @@ body.nearby-modal-open .sidebar.nearby-sidebar-hidden,body.nearby-modal-open .ex
   .mobile-explore-trigger{display:none!important}
   body.map-expanded-active .sidebar{display:block}
 }
+
+@media(max-width:759px){
+  .sidebar:not(.collapsed){
+    height:78dvh;
+    max-height:78dvh;
+    overflow:hidden;
+  }
+  .sidebar:not(.collapsed) .sheet-content{
+    flex:1 1 auto;
+    min-height:0;
+    overflow-x:hidden;
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+    touch-action:pan-y;
+    overscroll-behavior-y:contain;
+  }
+}
+@media(min-width:760px){
+  .sidebar:not(.collapsed){
+    height:100dvh;
+    max-height:100dvh;
+    overflow:hidden;
+  }
+  .sidebar:not(.collapsed) .sheet-content{
+    flex:1 1 auto;
+    min-height:0;
+    overflow-x:hidden;
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+    touch-action:pan-y;
+    overscroll-behavior-y:contain;
+  }
+}
