@@ -42,8 +42,7 @@ function initMap() {
   });
   state.map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-left");
   state.map.on("load", () => {
-    setStatus("Satellite city view");
-    applySatelliteBase();
+    setStatus("World view");
     state.map.resize();
   });
   state.map.on("mousemove", event => {
@@ -359,8 +358,8 @@ function setMapView(view) {
     state.map.setStyle(realisticStyle);
     state.map.setProjection({ type: "mercator" });
     state.map.easeTo({ center: state.userLocation ? [state.userLocation.lon, state.userLocation.lat] : [0, 18], zoom: state.userLocation ? 14.5 : 2.7, pitch: 48, bearing: -12, duration: 1100 });
-    $("map-status-text").textContent = "SATELLITE VIEW";
-    $("map-credit").textContent = "Imagery © Esri · Roads & place labels © OpenFreeMap · MapLibre";
+    $("map-status-text").textContent = "STANDARD MAP";
+    $("map-credit").textContent = "© OpenStreetMap contributors · OpenFreeMap · MapLibre";
   }
 }
 function toggleExpandedMap(force) {
