@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id);
-const state = { map: null, marker: null, selected: null, routeLayer: "lumen-route", saved: [], layer: "realistic", mode: "explore", userLocation: null, locationWatchId: null, searchTimer: null, searchRequestId: 0, geocodeQueue: Promise.resolve(), lastGeocodeAt: 0, routeProfile: "driving", measureMode: null, measurePoints: [], measureMarkers: [], radarLayer: false, terrain: false };
+const state = { map: null, marker: null, userMarker: null, selected: null, routeLayer: "lumen-route", saved: [], layer: "realistic", mode: "explore", userLocation: null, locationWatchId: null, searchTimer: null, searchRequestId: 0, geocodeQueue: Promise.resolve(), lastGeocodeAt: 0, routeProfile: "driving", measureMode: null, measurePoints: [], measureMarkers: [], radarLayer: false, terrain: false };
 function savedStorageKey() { return "lumen-maps-saved"; }
 function persistSaved() {
   localStorage.setItem("lumen-maps-saved", JSON.stringify(state.saved));
@@ -129,36 +129,38 @@ function showSelected(place) {
 }
 function geocode(query) {
   const run = async () => {
-    const wait = Math.max(0, 1100 - (Date.now() - state.lastGeocodeAt));
-    if (wait) await new Promise(resolve => setTimeout(resolve, wait));
-    state.lastGeocodeAt = Date.now();
-    const url = new URL("https://nominatim.openstreetmap.org/search");
-    url.search = new URLSearchParams({ q: query, format: "jsonv2", limit: "6", addressdetails: "1" });
-    let response;
+    const photon = new URL("https://photon.komoot.io/api/");
+    photon.search = new URLSearchParams({ q: query, limit: "8", lang: "en" });
+    let photonError = null;
     try {
-      response = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(9000) });
-      if (!response.ok) throw new Error("Primary place search unavailable.");
-      const results = await response.json();
+      const response = await fetch(photon.toString(), { headers: { Accept: "application/json" }, cache: "no-store" });
+      if (!response.ok) throw new Error("Photon search returned " + response.status);
+      const data = await response.json();
+      const results = (data.features || []).map(feature => {
+        const p = feature.properties || {};
+        const coordinates = feature.geometry?.coordinates || [];
+        const label = [p.name, p.street, p.housenumber, p.city || p.locality || p.district, p.state, p.country].filter(Boolean).join(", ");
+        return { lat: String(coordinates[1]), lon: String(coordinates[0]), name: p.name || label || "Selected place", display_name: label || p.label || query };
+      }).filter(place => Number.isFinite(Number(place.lat)) && Number.isFinite(Number(place.lon)));
       if (results.length) return results;
     } catch (error) {
-      state.lastGeocodeAt = Date.now();
+      photonError = error;
     }
-    const fallback = new URL("https://photon.komoot.io/api/");
-    fallback.search = new URLSearchParams({ q: query, limit: "6" });
-    let backupResponse;
+    const nominatim = new URL("https://nominatim.openstreetmap.org/search");
+    nominatim.search = new URLSearchParams({ q: query, format: "jsonv2", limit: "8", addressdetails: "1" });
     try {
-      backupResponse = await fetch(fallback, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(12000) });
+      const response = await fetch(nominatim.toString(), { headers: { Accept: "application/json" }, cache: "no-store" });
+      if (!response.ok) throw new Error("Nominatim search returned " + response.status);
+      const data = await response.json();
+      return (data || []).map(place => ({
+        lat: String(place.lat),
+        lon: String(place.lon),
+        name: place.name || place.display_name?.split(",")[0] || query,
+        display_name: place.display_name || query
+      })).filter(place => Number.isFinite(Number(place.lat)) && Number.isFinite(Number(place.lon)));
     } catch (error) {
-      throw new Error("Search connection failed. Check your internet connection and try again.");
+      throw new Error("Place search could not connect. Check your internet connection and try again.");
     }
-    if (!backupResponse.ok) throw new Error("Place search is temporarily unavailable. Please try again.");
-    const data = await backupResponse.json();
-    return (data.features || []).map(feature => {
-      const properties = feature.properties || {};
-      const coordinates = feature.geometry?.coordinates || [];
-      const displayName = properties.name ? [properties.name, properties.street, properties.city || properties.locality, properties.state, properties.country].filter(Boolean).join(", ") : properties.label || "Selected place";
-      return { lat: String(coordinates[1]), lon: String(coordinates[0]), name: properties.name || displayName.split(",")[0], display_name: displayName };
-    }).filter(place => Number.isFinite(Number(place.lat)) && Number.isFinite(Number(place.lon)));
   };
   const task = state.geocodeQueue.then(run, run);
   state.geocodeQueue = task.then(() => undefined, () => undefined);
@@ -191,18 +193,32 @@ function renderResults(items) {
 async function searchPlaces(query) {
   const requestId = ++state.searchRequestId;
   const box = $("search-results");
-  box.innerHTML = '<div class="search-empty">Searching places…</div>';
+  box.innerHTML = '<div class="search-empty">Searching for ' + escapeText(query) + '…</div>';
   box.classList.add("visible");
+  setStatus("Searching places");
   try {
     const results = await geocode(query);
     if (requestId !== state.searchRequestId) return;
+    if (!results.length) {
+      renderResults([]);
+      setStatus("No places found");
+      toast("No matching place found. Try a more specific name.");
+      return;
+    }
     renderResults(results);
+    showSelected(results[0]);
+    box.classList.remove("visible");
+    setStatus("Showing " + (results[0].name || "selected place"));
   } catch (error) {
     if (requestId !== state.searchRequestId) return;
-    box.innerHTML = '<div class="search-empty">Search is unavailable right now. Check your connection and try again.</div>';
+    box.innerHTML = '<div class="search-empty">Search failed. Check your connection and try again.</div>';
     box.classList.add("visible");
+    setStatus("Search unavailable");
     toast(error.message || "Search could not be completed.");
   }
+}
+function escapeText(value) {
+  return String(value).replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
 }
 function locateUser() {
   if (!navigator.geolocation) {
@@ -223,20 +239,17 @@ function locateUser() {
     };
     const firstFix = !state.userLocation;
     state.userLocation = place;
-    if (state.marker && state.marker.getElement().dataset.userLocation === "true") {
-      state.marker.setLngLat([Number(place.lon), Number(place.lat)]);
-    } else {
-      if (state.marker) state.marker.remove();
+    if (!state.userMarker) {
       const element = makeMarker("#36dca6");
       element.dataset.userLocation = "true";
-      state.marker = new maplibregl.Marker({ element, anchor: "center" }).setLngLat([Number(place.lon), Number(place.lat)]).addTo(state.map);
+      state.userMarker = new maplibregl.Marker({ element, anchor: "center" }).addTo(state.map);
     }
-    if (firstFix) {
+    state.userMarker.setLngLat([Number(place.lon), Number(place.lat)]);
+    if (firstFix && !state.selected) {
       state.map.flyTo({ center: [Number(place.lon), Number(place.lat)], zoom: 15, speed: 1.1, curve: 1.25 });
       toast("Live location enabled.");
     }
-    setStatus("Live location");
-    $("place-preview").classList.add("hidden");
+    if (!state.selected) setStatus("Live location");
   }, error => {
     const message = error.code === 1 ? "Allow location access in your browser to use live location." : "Your location could not be determined right now.";
     toast(message);
@@ -417,11 +430,16 @@ function bindEvents() {
     const query = $("search-input").value.trim();
     if (query.length < 2) {
       toast("Enter a place name to search.");
+      $("search-input").focus();
       return;
     }
+    state.selected = null;
     searchPlaces(query);
   };
-  $("place-search-form").addEventListener("submit", event => { event.preventDefault(); submitPlaceSearch(); });
+  $("place-search-form").addEventListener("submit", event => {
+    event.preventDefault();
+    submitPlaceSearch();
+  });
   $("search-input").addEventListener("input", event => {
     clearTimeout(state.searchTimer);
     const query = event.target.value.trim();
@@ -430,7 +448,8 @@ function bindEvents() {
       $("search-results").classList.remove("visible");
       return;
     }
-    state.searchTimer = setTimeout(() => searchPlaces(query), 650);
+    state.searchRequestId++;
+    $("search-results").classList.remove("visible");
   });
   $("search-input").addEventListener("keydown", event => {
     if (event.key === "Enter" || event.key === "Search" || event.key === "Go" || event.keyCode === 13) {
