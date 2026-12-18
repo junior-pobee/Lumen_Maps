@@ -600,7 +600,8 @@ async function calculateRoute() {
   button.textContent = "Planning route…";
   $("route-summary").textContent = "";
   try {
-    const [origin, destination] = await Promise.all([resolvePoint(originText), resolvePoint(destinationText)]);
+    const origin = await resolvePoint(originText);
+    const destination = state.selected && normalizePlaceText(destinationText) === normalizePlaceText(state.selected.name || state.selected.display_name) ? state.selected : await resolvePoint(destinationText);
     const routes = await fetchRoute(origin, destination, state.routeProfile);
     clearRoute();
     state.routeAlternatives = routes;
