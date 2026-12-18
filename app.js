@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id);
-const state = { map: null, marker: null, selected: null, routeLayer: "lumen-route", saved: [], layer: "realistic", mode: "explore", userLocation: null, searchTimer: null, geocodeQueue: Promise.resolve(), lastGeocodeAt: 0, routeProfile: "driving", measureMode: null, measurePoints: [], measureMarkers: [], radarLayer: false, terrain: false };
+const state = { map: null, marker: null, selected: null, routeLayer: "lumen-route", saved: [], layer: "realistic", mode: "explore", userLocation: null, locationWatchId: null, searchTimer: null, geocodeQueue: Promise.resolve(), lastGeocodeAt: 0, routeProfile: "driving", measureMode: null, measurePoints: [], measureMarkers: [], radarLayer: false, terrain: false };
 function savedStorageKey() { return "lumen-maps-saved"; }
 function persistSaved() {
   localStorage.setItem("lumen-maps-saved", JSON.stringify(state.saved));
@@ -11,7 +11,7 @@ const globeStyle = {
   projection: { type: "globe" },
   sky: { "sky-color": "#c9e4f1", "horizon-color": "#eef4f5", "fog-color": "#d9e9ed", "sky-horizon-blend": 0.7 }
 };
-const realisticStyle = "https://tiles.openfreemap.org/styles/liberty";
+const realisticStyle = "https://tiles.openfreemap.org/styles/dark";
 
 function toast(message) {
   const node = $("toast");
@@ -38,7 +38,7 @@ function initMap() {
     pitch: 48,
     bearing: -12,
     attributionControl: true,
-    cooperativeGestures: true
+    cooperativeGestures: false
   });
   state.map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-left");
   state.map.on("load", () => {
@@ -183,29 +183,44 @@ function locateUser() {
     toast("Location services are not available in this browser.");
     return;
   }
-  toast("Finding your location…");
-  navigator.geolocation.getCurrentPosition(position => {
+  if (state.locationWatchId !== null) {
+    navigator.geolocation.clearWatch(state.locationWatchId);
+    state.locationWatchId = null;
+  }
+  toast("Finding your live location…");
+  state.locationWatchId = navigator.geolocation.watchPosition(position => {
     const place = {
       name: "My location",
-      display_name: "Your current position",
+      display_name: "Your live position",
       lat: position.coords.latitude,
       lon: position.coords.longitude
     };
+    const firstFix = !state.userLocation;
     state.userLocation = place;
-    state.map.flyTo({ center: [Number(place.lon), Number(place.lat)], zoom: 15, speed: 1.25 });
-    setMarker(place, "#7ed7b3");
-    setStatus("Your location");
+    if (state.marker && state.marker.getElement().dataset.userLocation === "true") {
+      state.marker.setLngLat([Number(place.lon), Number(place.lat)]);
+    } else {
+      if (state.marker) state.marker.remove();
+      const element = makeMarker("#36dca6");
+      element.dataset.userLocation = "true";
+      state.marker = new maplibregl.Marker({ element, anchor: "center" }).setLngLat([Number(place.lon), Number(place.lat)]).addTo(state.map);
+    }
+    if (firstFix) {
+      state.map.flyTo({ center: [Number(place.lon), Number(place.lat)], zoom: 15, speed: 1.1, curve: 1.25 });
+      toast("Live location enabled.");
+    }
+    setStatus("Live location");
     $("place-preview").classList.add("hidden");
-    toast("Your location is on the map.");
   }, error => {
-    const message = error.code === 1 ? "Allow location access in your browser to use this feature." : "Your location could not be determined right now.";
+    const message = error.code === 1 ? "Allow location access in your browser to use live location." : "Your location could not be determined right now.";
     toast(message);
-  }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
+    state.locationWatchId = null;
+  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 });
 }
 function openDirections(place) {
   $("directions-card").classList.remove("hidden");
   $("place-preview").classList.add("hidden");
-  if (place) $("destination-input").value = place.display_name || place.name || "";
+  if (place) $("destination-input").value = place.display_name || place.name || "";\n  $("sidebar").classList.add("collapsed");
   if (state.userLocation && !$("origin-input").value) $("origin-input").value = "My location";
   setStatus("Route planner");
 }
@@ -323,7 +338,7 @@ function setMode(mode) {
     $("directions-card").classList.add("hidden");
     $("place-preview").classList.add("hidden");
   }
-  $("sidebar").classList.remove("open");
+  if (mode === "explore" || mode === "saved") $("sidebar").classList.remove("collapsed");
 }
 function findNearby(category) {
   const center = state.map.getCenter();
