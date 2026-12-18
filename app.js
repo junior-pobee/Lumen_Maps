@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id);
-const state = { map: null, marker: null, userMarker: null, selected: null, routeLayer: "lumen-route", saved: [], layer: "realistic", mode: "explore", userLocation: null, locationWatchId: null, searchTimer: null, searchRequestId: 0, geocodeQueue: Promise.resolve(), lastGeocodeAt: 0, routeProfile: "driving", measureMode: null, measurePoints: [], measureMarkers: [], radarLayer: false, terrain: false };
+const state = { map: null, marker: null, userMarker: null, selected: null, routeLayer: "lumen-route", saved: [], layer: "realistic", mode: "explore", userLocation: null, locationWatchId: null, locationRequestId: 0, hasUserCentered: false, searchTimer: null, searchRequestId: 0, routeProfile: "driving", measureMode: null, measurePoints: [], measureMarkers: [], radarLayer: false, terrain: false };
 function savedStorageKey() { return "lumen-maps-saved"; }
 function persistSaved() {
   localStorage.setItem("lumen-maps-saved", JSON.stringify(state.saved));
@@ -44,7 +44,7 @@ function initMap() {
   state.map.on("load", () => {
     setStatus("Finding live location");
     state.map.resize();
-    locateUser();
+    locateUser(false);
   });
   state.map.on("mousemove", event => {
     const { lng, lat } = event.lngLat;
@@ -118,53 +118,74 @@ function setMarker(place, color) {
     .addTo(state.map);
 }
 function showSelected(place) {
-  state.selected = place;
-  setMarker(place);
-  state.map.flyTo({ center: [Number(place.lon), Number(place.lat)], zoom: Math.max(state.map.getZoom(), 13), speed: 1.15, curve: 1.35 });
+  const latitude = Number(place.lat);
+  const longitude = Number(place.lon);
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
+    toast("This search result has invalid map coordinates. Try another result.");
+    return;
+  }
+  state.selected = { ...place, lat: latitude, lon: longitude };
+  setMarker(state.selected);
+  state.map.stop();
+  state.map.flyTo({ center: [longitude, latitude], zoom: 15, speed: 1.25, curve: 1.35, essential: true });
   $("preview-title").textContent = place.name || place.display_name || "Selected place";
   $("preview-description").textContent = place.display_name || "Coordinates selected on the map.";
   $("place-preview").classList.remove("hidden");
   $("directions-card").classList.add("hidden");
-  setStatus("Place selected");
+  setStatus("Showing " + (place.name || "selected place"));
+  toast("Showing " + (place.name || "your selected place") + " on the map.");
 }
-function geocode(query) {
-  const run = async () => {
-    const photon = new URL("https://photon.komoot.io/api/");
-    photon.search = new URLSearchParams({ q: query, limit: "8", lang: "en" });
-    let photonError = null;
-    try {
-      const response = await fetch(photon.toString(), { headers: { Accept: "application/json" }, cache: "no-store" });
-      if (!response.ok) throw new Error("Photon search returned " + response.status);
-      const data = await response.json();
-      const results = (data.features || []).map(feature => {
-        const p = feature.properties || {};
-        const coordinates = feature.geometry?.coordinates || [];
-        const label = [p.name, p.street, p.housenumber, p.city || p.locality || p.district, p.state, p.country].filter(Boolean).join(", ");
-        return { lat: String(coordinates[1]), lon: String(coordinates[0]), name: p.name || label || "Selected place", display_name: label || p.label || query };
-      }).filter(place => Number.isFinite(Number(place.lat)) && Number.isFinite(Number(place.lon)));
-      if (results.length) return results;
-    } catch (error) {
-      photonError = error;
-    }
-    const nominatim = new URL("https://nominatim.openstreetmap.org/search");
-    nominatim.search = new URLSearchParams({ q: query, format: "jsonv2", limit: "8", addressdetails: "1" });
-    try {
-      const response = await fetch(nominatim.toString(), { headers: { Accept: "application/json" }, cache: "no-store" });
-      if (!response.ok) throw new Error("Nominatim search returned " + response.status);
-      const data = await response.json();
-      return (data || []).map(place => ({
-        lat: String(place.lat),
-        lon: String(place.lon),
-        name: place.name || place.display_name?.split(",")[0] || query,
-        display_name: place.display_name || query
-      })).filter(place => Number.isFinite(Number(place.lat)) && Number.isFinite(Number(place.lon)));
-    } catch (error) {
-      throw new Error("Place search could not connect. Check your internet connection and try again.");
-    }
-  };
-  const task = state.geocodeQueue.then(run, run);
-  state.geocodeQueue = task.then(() => undefined, () => undefined);
-  return task;
+async function fetchSearchJson(url, timeoutMs = 9000) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, { headers: { Accept: "application/json" }, cache: "no-store", signal: controller.signal });
+    if (!response.ok) throw new Error("Search provider returned " + response.status);
+    return await response.json();
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+async function geocode(query) {
+  const photon = new URL("https://photon.komoot.io/api/");
+  photon.search = new URLSearchParams({ q: query, limit: "8", lang: "en" });
+  try {
+    const data = await fetchSearchJson(photon.toString());
+    const results = (data.features || []).map(feature => {
+      const p = feature.properties || {};
+      const coordinates = feature.geometry?.coordinates || [];
+      const longitude = Number(coordinates[0]);
+      const latitude = Number(coordinates[1]);
+      const label = [p.name, p.street, p.housenumber, p.city || p.locality || p.district, p.state, p.country].filter(Boolean).join(", ");
+      return { lat: latitude, lon: longitude, name: p.name || label || query, display_name: label || p.label || query };
+    }).filter(place => Number.isFinite(place.lat) && Number.isFinite(place.lon) && Math.abs(place.lat) <= 90 && Math.abs(place.lon) <= 180);
+    if (results.length) return results;
+  } catch (error) {}
+  const arcgis = new URL("https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates");
+  arcgis.search = new URLSearchParams({ SingleLine: query, f: "json", outFields: "PlaceName,Place_addr,City,Region,Country", maxLocations: "8", outSR: "4326" });
+  try {
+    const data = await fetchSearchJson(arcgis.toString());
+    const results = (data.candidates || []).filter(candidate => candidate.address && candidate.location && Number.isFinite(Number(candidate.location.y)) && Number.isFinite(Number(candidate.location.x))).map(candidate => ({
+      lat: Number(candidate.location.y),
+      lon: Number(candidate.location.x),
+      name: candidate.address,
+      display_name: candidate.address
+    }));
+    if (results.length) return results;
+  } catch (error) {}
+  const nominatim = new URL("https://nominatim.openstreetmap.org/search");
+  nominatim.search = new URLSearchParams({ q: query, format: "jsonv2", limit: "8", addressdetails: "1" });
+  try {
+    const data = await fetchSearchJson(nominatim.toString(), 11000);
+    return (data || []).map(place => ({
+      lat: Number(place.lat),
+      lon: Number(place.lon),
+      name: place.name || place.display_name?.split(",")[0] || query,
+      display_name: place.display_name || query
+    })).filter(place => Number.isFinite(place.lat) && Number.isFinite(place.lon) && Math.abs(place.lat) <= 90 && Math.abs(place.lon) <= 180);
+  } catch (error) {
+    throw new Error("All place-search services are temporarily unavailable. Check your connection and try again.");
+  }
 }
 function renderResults(items) {
   const box = $("search-results");
@@ -202,59 +223,91 @@ async function searchPlaces(query) {
     if (!results.length) {
       renderResults([]);
       setStatus("No places found");
-      toast("No matching place found. Try a more specific name.");
+      toast("No matching place found. Try adding the town or city.");
       return;
     }
     renderResults(results);
     showSelected(results[0]);
     box.classList.remove("visible");
-    setStatus("Showing " + (results[0].name || "selected place"));
   } catch (error) {
     if (requestId !== state.searchRequestId) return;
-    box.innerHTML = '<div class="search-empty">Search failed. Check your connection and try again.</div>';
+    box.innerHTML = '<div class="search-empty">Search could not be completed. Check your connection and try again.</div>';
     box.classList.add("visible");
     setStatus("Search unavailable");
-    toast(error.message || "Search could not be completed.");
+    toast(error.message || "Place search failed.");
   }
 }
 function escapeText(value) {
   return String(value).replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
 }
-function locateUser() {
+function updateUserLocation(position, forceCenter = false) {
+  const place = {
+    name: "My location",
+    display_name: "Your live position",
+    lat: Number(position.coords.latitude),
+    lon: Number(position.coords.longitude)
+  };
+  if (!Number.isFinite(place.lat) || !Number.isFinite(place.lon)) return;
+  const firstFix = !state.userLocation;
+  state.userLocation = place;
+  if (!state.userMarker) {
+    const element = makeMarker("#36dca6");
+    element.dataset.userLocation = "true";
+    state.userMarker = new maplibregl.Marker({ element, anchor: "center" }).addTo(state.map);
+  }
+  state.userMarker.setLngLat([place.lon, place.lat]);
+  if (forceCenter || (firstFix && !state.selected && !state.hasUserCentered)) {
+    state.map.stop();
+    state.map.flyTo({ center: [place.lon, place.lat], zoom: 15, speed: 1.1, curve: 1.25, essential: true });
+    state.hasUserCentered = true;
+    toast("Live location found.");
+  }
+  if (!state.selected) setStatus("Live location");
+}
+function locateUser(forceCenter = false) {
   if (!navigator.geolocation) {
-    toast("Location services are not available in this browser.");
+    toast("Location is unavailable. Open Lumen Maps in a browser with location access.");
     return;
   }
-  if (state.locationWatchId !== null) {
-    navigator.geolocation.clearWatch(state.locationWatchId);
-    state.locationWatchId = null;
-  }
+  const requestId = ++state.locationRequestId;
   toast("Finding your live location…");
-  state.locationWatchId = navigator.geolocation.watchPosition(position => {
-    const place = {
-      name: "My location",
-      display_name: "Your live position",
-      lat: position.coords.latitude,
-      lon: position.coords.longitude
-    };
-    const firstFix = !state.userLocation;
-    state.userLocation = place;
-    if (!state.userMarker) {
-      const element = makeMarker("#36dca6");
-      element.dataset.userLocation = "true";
-      state.userMarker = new maplibregl.Marker({ element, anchor: "center" }).addTo(state.map);
+  navigator.geolocation.getCurrentPosition(position => {
+    if (requestId !== state.locationRequestId) return;
+    updateUserLocation(position, forceCenter);
+    if (state.locationWatchId === null) {
+      state.locationWatchId = navigator.geolocation.watchPosition(nextPosition => {
+        if (requestId !== state.locationRequestId) return;
+        updateUserLocation(nextPosition, false);
+      }, error => {
+        if (error.code === 1) {
+          toast("Location permission is blocked. Allow location access for Lumen Maps in your browser settings.");
+          if (state.locationWatchId !== null) navigator.geolocation.clearWatch(state.locationWatchId);
+          state.locationWatchId = null;
+        }
+      }, { enableHighAccuracy: false, timeout: 60000, maximumAge: 15000 });
     }
-    state.userMarker.setLngLat([Number(place.lon), Number(place.lat)]);
-    if (firstFix && !state.selected) {
-      state.map.flyTo({ center: [Number(place.lon), Number(place.lat)], zoom: 15, speed: 1.1, curve: 1.25 });
-      toast("Live location enabled.");
-    }
-    if (!state.selected) setStatus("Live location");
   }, error => {
-    const message = error.code === 1 ? "Allow location access in your browser to use live location." : "Your location could not be determined right now.";
-    toast(message);
-    state.locationWatchId = null;
-  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 });
+    if (requestId !== state.locationRequestId) return;
+    if (error.code === 1) {
+      toast("Location permission is blocked. Allow location access for Lumen Maps in your browser settings.");
+      return;
+    }
+    if (state.locationWatchId === null) {
+      state.locationWatchId = navigator.geolocation.watchPosition(position => {
+        if (requestId !== state.locationRequestId) return;
+        updateUserLocation(position, forceCenter);
+        forceCenter = false;
+      }, watchError => {
+        if (watchError.code === 1) {
+          toast("Allow location access for Lumen Maps in your browser settings.");
+          if (state.locationWatchId !== null) navigator.geolocation.clearWatch(state.locationWatchId);
+          state.locationWatchId = null;
+        }
+      }, { enableHighAccuracy: false, timeout: 60000, maximumAge: 30000 });
+    }
+    if (error.code === 3) toast("GPS is taking longer than usual. Still trying to find your location…");
+    else toast("Couldn't get a GPS fix yet. Check that device location is enabled.");
+  }, { enableHighAccuracy: false, timeout: 25000, maximumAge: 60000 });
 }
 function openDirections(place) {
   $("directions-card").classList.remove("hidden");
@@ -461,8 +514,8 @@ function bindEvents() {
   document.addEventListener("click", event => {
     if (!event.target.closest(".top-search")) $("search-results").classList.remove("visible");
   });
-  $("locate-button").addEventListener("click", locateUser);
-  $("locate-card").addEventListener("click", locateUser);
+  $("locate-button").addEventListener("click", () => locateUser(true));
+  $("locate-card").addEventListener("click", () => locateUser(true));
   $("zoom-in").addEventListener("click", () => state.map.zoomIn({ duration: 300 }));
   $("zoom-out").addEventListener("click", () => state.map.zoomOut({ duration: 300 }));
   $("compass-button").addEventListener("click", () => state.map.easeTo({ bearing: 0, pitch: 0, duration: 500 }));
