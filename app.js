@@ -339,6 +339,8 @@ function setMode(mode) {
 }
 function findNearby(category) {
   const center = state.map.getCenter();
+  $("sidebar").classList.add("collapsed");
+  $("explore-fab").setAttribute("aria-expanded", "false");
   const label = category.replaceAll("_", " ");
   $("search-input").value = `${label} near ${center.lat.toFixed(4)}, ${center.lng.toFixed(4)}`;
   searchPlaces(`${label} near ${center.lat.toFixed(4)}, ${center.lng.toFixed(4)}`);
@@ -416,6 +418,7 @@ function bindEvents() {
 
   $("world-card").addEventListener("click", () => state.map.flyTo({ center: [0, 20], zoom: 2.5, pitch: 0, bearing: 0, duration: 1200 }));
   $("sheet-toggle").addEventListener("click", () => $("sidebar").classList.toggle("collapsed"));
+  $("explore-fab").addEventListener("click", () => { const open = $("sidebar").classList.toggle("collapsed") === false; $("explore-fab").setAttribute("aria-expanded", String(open)); });
   $("close-sidebar").addEventListener("click", () => $("sidebar").classList.add("collapsed"));
   $("view-globe").addEventListener("click", () => setMapView("globe"));
   $("view-city").addEventListener("click", () => setMapView("realistic"));
@@ -510,7 +513,7 @@ document.addEventListener("DOMContentLoaded", () => {
   $("weather-layer").addEventListener("click", toggleWeatherRadar);
   $("share-map").addEventListener("click", shareMap);
   $("coordinates-tool").addEventListener("click", () => { const point=state.map.getCenter(); toast(point.lat.toFixed(5)+"°, "+point.lng.toFixed(5)+"°"); });
-  $("terrain-view").addEventListener("click", () => { state.terrain=!state.terrain; state.map.easeTo({pitch:state.terrain?65:48,duration:650}); toast(state.terrain?"3D perspective enabled. Elevation data is not connected yet.":"Map perspective reset."); });
+  $("terrain-view").addEventListener("click", () => { state.terrain=!state.terrain; state.map.easeTo({pitch:state.terrain?58:0,duration:650}); toast(state.terrain?"3D perspective enabled. Elevation data is not connected yet.":"Map perspective reset."); });
   $("satellite-view").addEventListener("click", () => setRasterView("satellite"));
   $("offline-info").addEventListener("click", () => toast("Offline region downloads need tile storage and provider licensing. Not available in this static build yet."));
   $("traffic-info").addEventListener("click", () => toast("Live traffic and road incidents need a licensed traffic-data provider. Not connected yet."));
