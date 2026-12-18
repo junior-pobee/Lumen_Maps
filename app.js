@@ -23,6 +23,70 @@ function toast(message) {
 function setStatus(value) {
   $("map-status-text").textContent = value.toUpperCase();
 }
+function ensureMapEnhancements() {
+  if (!state.map || !state.map.isStyleLoaded() || !state.map.getSource("openmaptiles")) return;
+  const firstSymbol = state.map.getStyle().layers.find(layer => layer.type === "symbol")?.id;
+  if (!state.map.getLayer("lumen-poi-dots")) {
+    state.map.addLayer({
+      id: "lumen-poi-dots",
+      type: "circle",
+      source: "openmaptiles",
+      "source-layer": "poi",
+      minzoom: 13.2,
+      filter: ["all", ["has", "name"], ["!=", ["get", "name"], ""]],
+      paint: {
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 13, 2.5, 17, 5],
+        "circle-color": ["match", ["get", "class"], ["food_and_drink", "restaurant", "cafe"], "#f2a65a", ["education", "school", "college", "university"], "#61b8ff", ["health", "hospital", "pharmacy"], "#59d5b1", ["shop", "shopping"], "#a99aff", "#74c9ef"],
+        "circle-stroke-color": "#eaf4ff",
+        "circle-stroke-width": 1.1,
+        "circle-opacity": 0.96
+      }
+    }, firstSymbol);
+  }
+  if (!state.map.getLayer("lumen-poi-labels")) {
+    state.map.addLayer({
+      id: "lumen-poi-labels",
+      type: "symbol",
+      source: "openmaptiles",
+      "source-layer": "poi",
+      minzoom: 14.6,
+      filter: ["all", ["has", "name"], ["!=", ["get", "name"], ""]],
+      layout: {
+        "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]],
+        "text-font": ["Noto Sans Regular"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 14.5, 9, 18, 12],
+        "text-offset": [0, 1.05],
+        "text-anchor": "top",
+        "text-max-width": 11,
+        "text-optional": true,
+        "symbol-sort-key": ["coalesce", ["get", "rank"], 10]
+      },
+      paint: {
+        "text-color": "#f1f6ff",
+        "text-halo-color": "#172a43",
+        "text-halo-width": 1.4,
+        "text-halo-blur": 0.35
+      }
+    });
+  }
+  if (!state.map.getLayer("lumen-buildings-3d")) {
+    state.map.addLayer({
+      id: "lumen-buildings-3d",
+      type: "fill-extrusion",
+      source: "openmaptiles",
+      "source-layer": "building",
+      minzoom: 15.4,
+      filter: ["all", ["match", ["geometry-type"], ["Polygon", "MultiPolygon"], true, false]],
+      paint: {
+        "fill-extrusion-color": "#6686ad",
+        "fill-extrusion-height": ["max", ["coalesce", ["get", "render_height"], 0], 5],
+        "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
+        "fill-extrusion-opacity": 0.42,
+        "fill-extrusion-vertical-gradient": true
+      }
+    });
+  }
+}
 function initMap() {
   if (!window.maplibregl) {
     toast("The map library could not load. Check your connection and refresh.");
@@ -57,6 +121,7 @@ function initMap() {
     requestAnimationFrame(() => state.map && state.map.resize());
     locateUser(false);
   });
+  state.map.on("style.load", ensureMapEnhancements);
   state.map.on("error", event => {
     if (event?.error) console.error("Lumen Maps map error:", event.error);
   });
@@ -160,46 +225,98 @@ async function fetchSearchJson(url, timeoutMs = 9000) {
     clearTimeout(timeout);
   }
 }
+function normalizePlaceText(value) {
+  return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+function distanceBetweenPlaces(a, b) {
+  const radians = value => value * Math.PI / 180;
+  const dLat = radians(b.lat - a.lat);
+  const dLon = radians(b.lon - a.lon);
+  const lat1 = radians(a.lat);
+  const lat2 = radians(b.lat);
+  const value = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value));
+}
+function rankPlaceResults(items, query) {
+  const wanted = normalizePlaceText(query);
+  const explicitCountry = /\b(ghana|nigeria|togo|benin|ivory coast|cote d ivoire|united states|usa|united kingdom|uk|canada|france|germany|south africa|kenya|japan|india|australia)\b/i.test(query);
+  const anchor = state.userLocation || { lat: 5.6037, lon: -0.1870 };
+  const unique = new Map();
+  items.forEach(place => {
+    const name = normalizePlaceText(place.name);
+    const display = normalizePlaceText(place.display_name);
+    const country = normalizePlaceText(place.country || place.address?.country || "");
+    const full = name + " " + display;
+    let score = 0;
+    if (name === wanted) score += 1400;
+    else if (name.startsWith(wanted)) score += 1050;
+    else if (name.includes(wanted)) score += 760;
+    else if (full.includes(wanted)) score += 430;
+    if (!explicitCountry && /\b(ghana|greater accra|accra)\b/.test(country + " " + display)) score += 240;
+    if (state.userLocation) score += Math.max(0, 160 - distanceBetweenPlaces(anchor, place) * 1.4);
+    else score += Math.max(0, 90 - distanceBetweenPlaces(anchor, place) * 0.8);
+    if (/school|university|college|hospital|airport|stadium|market|mall|hotel|restaurant|church|mosque/i.test(query) && place.type) {
+      if (normalizePlaceText(place.type).includes(wanted.split(" ").slice(-1)[0])) score += 45;
+    }
+    place.searchScore = score;
+    const key = normalizePlaceText(place.name) + "|" + place.lat.toFixed(4) + "|" + place.lon.toFixed(4);
+    const existing = unique.get(key);
+    if (!existing || score > existing.searchScore) unique.set(key, place);
+  });
+  return [...unique.values()].sort((a, b) => b.searchScore - a.searchScore).slice(0, 8);
+}
 async function geocode(query) {
+  const anchor = state.userLocation || { lat: 5.6037, lon: -0.1870 };
   const photon = new URL("https://photon.komoot.io/api/");
-  photon.search = new URLSearchParams({ q: query, limit: "8", lang: "en" });
-  try {
-    const data = await fetchSearchJson(photon.toString());
-    const results = (data.features || []).map(feature => {
+  photon.search = new URLSearchParams({ q: query, limit: "20", lang: "en", lat: String(anchor.lat), lon: String(anchor.lon), location_bias_scale: "0.3" });
+  const arcgis = new URL("https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates");
+  arcgis.search = new URLSearchParams({ SingleLine: query, f: "json", outFields: "PlaceName,Place_addr,City,Region,Country,Type", maxLocations: "12", outSR: "4326", location: anchor.lon + "," + anchor.lat, distance: "200000" });
+  const collected = [];
+  const [photonResult, arcgisResult] = await Promise.allSettled([
+    fetchSearchJson(photon.toString(), 10000),
+    fetchSearchJson(arcgis.toString(), 10000)
+  ]);
+  if (photonResult.status === "fulfilled") {
+    (photonResult.value.features || []).forEach(feature => {
       const p = feature.properties || {};
       const coordinates = feature.geometry?.coordinates || [];
       const longitude = Number(coordinates[0]);
       const latitude = Number(coordinates[1]);
-      const label = [p.name, p.street, p.housenumber, p.city || p.locality || p.district, p.state, p.country].filter(Boolean).join(", ");
-      return { lat: latitude, lon: longitude, name: p.name || label || query, display_name: label || p.label || query };
-    }).filter(place => Number.isFinite(place.lat) && Number.isFinite(place.lon) && Math.abs(place.lat) <= 90 && Math.abs(place.lon) <= 180);
-    if (results.length) return results;
-  } catch (error) {}
-  const arcgis = new URL("https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates");
-  arcgis.search = new URLSearchParams({ SingleLine: query, f: "json", outFields: "PlaceName,Place_addr,City,Region,Country", maxLocations: "8", outSR: "4326" });
-  try {
-    const data = await fetchSearchJson(arcgis.toString());
-    const results = (data.candidates || []).filter(candidate => candidate.address && candidate.location && Number.isFinite(Number(candidate.location.y)) && Number.isFinite(Number(candidate.location.x))).map(candidate => ({
-      lat: Number(candidate.location.y),
-      lon: Number(candidate.location.x),
-      name: candidate.address,
-      display_name: candidate.address
-    }));
-    if (results.length) return results;
-  } catch (error) {}
-  const nominatim = new URL("https://nominatim.openstreetmap.org/search");
-  nominatim.search = new URLSearchParams({ q: query, format: "jsonv2", limit: "8", addressdetails: "1" });
-  try {
-    const data = await fetchSearchJson(nominatim.toString(), 11000);
-    return (data || []).map(place => ({
-      lat: Number(place.lat),
-      lon: Number(place.lon),
-      name: place.name || place.display_name?.split(",")[0] || query,
-      display_name: place.display_name || query
-    })).filter(place => Number.isFinite(place.lat) && Number.isFinite(place.lon) && Math.abs(place.lat) <= 90 && Math.abs(place.lon) <= 180);
-  } catch (error) {
-    throw new Error("All place-search services are temporarily unavailable. Check your connection and try again.");
+      if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return;
+      const name = p.name || p["name:en"] || "";
+      const locality = p.city || p.locality || p.district || p.county || "";
+      const display = [name, p.street, p.housenumber, locality, p.state, p.country].filter(Boolean).join(", ");
+      collected.push({ lat: latitude, lon: longitude, name: name || display || query, display_name: display || query, country: p.country || "", type: p.type || p.osm_value || p.osm_key || "", source: "Photon" });
+    });
   }
+  if (arcgisResult.status === "fulfilled") {
+    (arcgisResult.value.candidates || []).forEach(candidate => {
+      const point = candidate.location || {};
+      const latitude = Number(point.y);
+      const longitude = Number(point.x);
+      if (!candidate.address || !Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return;
+      const attributes = candidate.attributes || {};
+      collected.push({ lat: latitude, lon: longitude, name: attributes.PlaceName || candidate.address, display_name: candidate.address, country: attributes.Country || "", type: attributes.Type || "", source: "ArcGIS" });
+    });
+  }
+  if (!collected.length) {
+    const nominatim = new URL("https://nominatim.openstreetmap.org/search");
+    const west = anchor.lon - 3.5;
+    const east = anchor.lon + 3.5;
+    const south = anchor.lat - 3.0;
+    const north = anchor.lat + 3.0;
+    nominatim.search = new URLSearchParams({ q: query, format: "jsonv2", limit: "12", addressdetails: "1", viewbox: [west, north, east, south].join(","), bounded: "0" });
+    const data = await fetchSearchJson(nominatim.toString(), 11000);
+    (data || []).forEach(place => {
+      const latitude = Number(place.lat);
+      const longitude = Number(place.lon);
+      if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return;
+      collected.push({ lat: latitude, lon: longitude, name: place.name || place.display_name?.split(",")[0] || query, display_name: place.display_name || query, country: place.address?.country || "", type: place.type || place.class || "", source: "OpenStreetMap" });
+    });
+  }
+  const ranked = rankPlaceResults(collected, query);
+  if (!ranked.length && photonResult.status === "rejected" && arcgisResult.status === "rejected") throw new Error("Place search is temporarily unavailable. Check your connection and try again.");
+  return ranked;
 }
 function renderResults(items) {
   const box = $("search-results");
