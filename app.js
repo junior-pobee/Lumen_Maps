@@ -35,8 +35,8 @@ function initMap() {
     zoom: 2.7,
     minZoom: 1.5,
     maxZoom: 20,
-    pitch: 48,
-    bearing: -12,
+    pitch: 0,
+    bearing: 0,
     attributionControl: true,
     cooperativeGestures: false
   });
@@ -415,8 +415,8 @@ function bindEvents() {
   $("route-button").addEventListener("click", calculateRoute);
 
   $("world-card").addEventListener("click", () => state.map.flyTo({ center: [0, 20], zoom: 2.5, pitch: 0, bearing: 0, duration: 1200 }));
-  $("open-sidebar").addEventListener("click", () => $("sidebar").classList.add("open"));
-  $("close-sidebar").addEventListener("click", () => $("sidebar").classList.remove("open"));
+  $("sheet-toggle").addEventListener("click", () => $("sidebar").classList.toggle("collapsed"));
+  $("close-sidebar").addEventListener("click", () => $("sidebar").classList.add("collapsed"));
   $("view-globe").addEventListener("click", () => setMapView("globe"));
   $("view-city").addEventListener("click", () => setMapView("realistic"));
   document.querySelectorAll("[data-mode]").forEach(button => button.addEventListener("click", () => setMode(button.dataset.mode)));
@@ -531,7 +531,7 @@ function setRasterView(kind) {
     state.map.setStyle(realisticStyle);
     state.map.setProjection({ type: "mercator" });
     state.map.easeTo({ pitch: 0, bearing: 0, duration: 450 });\n    state.map.once("style.load", applySatelliteBase);
-    $("map-status-text").textContent = "SATELLITE CITY VIEW";
+    $("map-status-text").textContent = "SATELLITE VIEW";
     $("map-credit").textContent = "Imagery © Esri · Roads & place labels © OpenFreeMap · MapLibre";
     toast("Satellite imagery with road and place overlays enabled.");
     return;
