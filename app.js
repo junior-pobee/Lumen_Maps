@@ -163,8 +163,6 @@ function ensureMapEnhancements() {
         "text-size": ["interpolate", ["linear"], ["zoom"], 12, 9, 17, 11, 20, 12],
         "text-max-angle": 30,
         "text-padding": 2,
-        "text-allow-overlap": true,
-        "text-ignore-placement": true
       },
       paint: {
         "text-color": "#ffffff",
@@ -206,8 +204,6 @@ function ensureMapEnhancements() {
         "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]],
         "text-font": ["Noto Sans Bold"],
         "text-size": ["interpolate", ["linear"], ["zoom"], 12, 10, 17, 13, 20, 15],
-        "text-allow-overlap": true,
-        "text-ignore-placement": true
       },
       paint: {
         "text-color": "#ffffff",
@@ -222,6 +218,13 @@ function ensureMapEnhancements() {
     } catch (error) {
       console.warn("Lumen Maps place labels unavailable:", layer.id, error);
     }
+  });
+  (state.map.getStyle()?.layers || []).forEach(layer => {
+    if (layer.type !== "symbol" || !state.map.getLayer(layer.id)) return;
+    try {
+      if (state.map.getPaintProperty(layer.id, "text-color") !== undefined) state.map.setPaintProperty(layer.id, "text-color", "#ffffff");
+      if (state.map.getPaintProperty(layer.id, "text-halo-width") !== undefined) state.map.setPaintProperty(layer.id, "text-halo-width", 0);
+    } catch (error) {}
   });
   try {
     addBuildingExtrusions();
