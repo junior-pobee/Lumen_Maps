@@ -721,14 +721,70 @@ function setMode(mode) {
   }
   if (mode === "explore" || mode === "saved") $("sidebar").classList.remove("collapsed");
 }
+function renderNearbyResults(places, categoryLabel) {
+  const box = $("search-results");
+  box.replaceChildren();
+  if (!places.length) {
+    box.innerHTML = '<div class="search-empty">No named ' + escapeText(categoryLabel) + ' found within 5 km of this area.</div>';
+    box.classList.add("visible");
+    return;
+  }
+  places.forEach((place, index) => {
+    const row = document.createElement("article");
+    row.className = "nearby-result";
+    const details = document.createElement("div");
+    details.className = "nearby-result-details";
+    const title = document.createElement("strong");
+    title.className = "nearby-result-name";
+    title.textContent = place.name;
+    const address = document.createElement("small");
+    address.className = "nearby-result-address";
+    address.textContent = place.display_name || categoryLabel;
+    const distance = document.createElement("span");
+    distance.className = "nearby-result-distance";
+    distance.textContent = place.distanceKm.toFixed(2) + " km away";
+    details.append(title, address, distance);
+    const actions = document.createElement("div");
+    actions.className = "nearby-result-actions";
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "nearby-result-open";
+    open.textContent = "View";
+    open.addEventListener("click", () => {
+      box.classList.remove("visible");
+      showSelected(place);
+    });
+    const directions = document.createElement("button");
+    directions.type = "button";
+    directions.className = "nearby-result-directions";
+    directions.textContent = "Directions";
+    directions.addEventListener("click", () => {
+      state.selected = place;
+      openDirections(place);
+      $("origin-input").value = state.userLocation ? "My location" : "";
+      $("destination-input").value = place.name;
+      if (state.userLocation) calculateRoute();
+      else toast("Set your starting point to get directions.");
+    });
+    actions.append(open, directions);
+    row.append(details, actions);
+    box.append(row);
+  });
+  box.classList.add("visible");
+}
 async function findNearby(category) {
   if (!state.map || !state.map.isStyleLoaded()) {
     toast("The map is still loading. Try nearby places again in a moment.");
     return;
   }
-  const center = state.userLocation
+  const mapCenter = state.map.getCenter();
+  const center = state.userLocation && state.hasUserCentered && distanceBetweenPlaces(
+    { lat: state.userLocation.lat, lon: state.userLocation.lon },
+    { lat: mapCenter.lat, lon: mapCenter.lng }
+  ) < 0.15
     ? { lat: state.userLocation.lat, lng: state.userLocation.lon }
-    : state.map.getCenter();
+    : { lat: mapCenter.lat, lng: mapCenter.lng };
+  const radiusKm = 5;
   const labels = { restaurant:"restaurants",cafe:"cafés",supermarket:"markets",hotel:"hotels",hospital:"hospitals",fuel:"fuel stations",school:"schools",bank:"banks",police:"police stations",museum:"museums",attraction:"attractions",pharmacy:"pharmacies" };
   const filters = {
     restaurant:'["amenity"="restaurant"]',
@@ -745,93 +801,103 @@ async function findNearby(category) {
     pharmacy:'["amenity"="pharmacy"]'
   };
   if (!filters[category]) return;
-  state.searchRequestId++;
-  const input=$("search-input");
-  const box=$("search-results");
-  const categoryLabel=labels[category];
-  input.value="Nearby "+categoryLabel;
-  box.innerHTML='<div class="search-empty">Finding nearby '+escapeText(categoryLabel)+'…</div>';
+  const requestId = ++state.searchRequestId;
+  const input = $("search-input");
+  const box = $("search-results");
+  const categoryLabel = labels[category];
+  input.value = "Nearby " + categoryLabel;
+  box.innerHTML = '<div class="search-empty">Finding the closest ' + escapeText(categoryLabel) + ' within 5 km…</div>';
   box.classList.add("visible");
   $("sidebar").classList.remove("collapsed");
-  $("explore-fab").setAttribute("aria-expanded","true");
-  toast("Finding nearby " + categoryLabel + "…");
-  const query='[out:json][timeout:25];(node'+filters[category]+'(around:5000,'+center.lat+','+center.lng+');way'+filters[category]+'(around:5000,'+center.lat+','+center.lng+');relation'+filters[category]+'(around:5000,'+center.lat+','+center.lng+'););out center tags 60;';
-  const endpoints=[
+  $("explore-fab").setAttribute("aria-expanded", "true");
+  toast("Finding the closest " + categoryLabel + "…");
+  const query = '[out:json][timeout:25];(node' + filters[category] + '(around:5000,' + center.lat + ',' + center.lng + ');way' + filters[category] + '(around:5000,' + center.lat + ',' + center.lng + ');relation' + filters[category] + '(around:5000,' + center.lat + ',' + center.lng + '););out center tags 100;';
+  const endpoints = [
     "https://overpass-api.de/api/interpreter",
     "https://overpass.private.coffee/api/interpreter"
   ];
-  let data=null;
-  let lastError="";
+  let data = null;
+  let lastError = "";
   for (const endpoint of endpoints) {
     try {
-      const response=await fetch(endpoint,{
-        method:"POST",
-        headers:{"Accept":"application/json","Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},
-        body:"data="+encodeURIComponent(query),
-        signal:AbortSignal.timeout(30000),
-        cache:"no-store"
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Accept": "application/json", "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+        body: "data=" + encodeURIComponent(query),
+        signal: AbortSignal.timeout(30000),
+        cache: "no-store"
       });
       if (!response.ok) {
-        lastError="HTTP "+response.status+" from nearby places provider";
+        lastError = "HTTP " + response.status + " from nearby places provider";
         continue;
       }
-      const result=await response.json();
+      const result = await response.json();
       if (!Array.isArray(result.elements)) {
-        lastError="The nearby places provider returned an unexpected response";
+        lastError = "The nearby places provider returned an unexpected response";
         continue;
       }
-      data=result;
+      data = result;
       break;
-    } catch(error) {
-      lastError=error?.name==="TimeoutError"?"Nearby places provider timed out":"Could not connect to nearby places provider";
-      console.warn("Lumen Maps nearby provider failed:",endpoint,error);
+    } catch (error) {
+      lastError = error?.name === "TimeoutError" ? "Nearby places provider timed out" : "Could not connect to nearby places provider";
+      console.warn("Lumen Maps nearby provider failed:", endpoint, error);
     }
   }
+  if (requestId !== state.searchRequestId) return;
   if (!data) {
-    console.warn("Lumen Maps nearby search failed:",lastError);
-    box.innerHTML='<div class="search-empty">Nearby '+escapeText(categoryLabel)+' could not load. Please try again shortly.</div>';
+    console.warn("Lumen Maps nearby search failed:", lastError);
+    box.innerHTML = '<div class="search-empty">Nearby ' + escapeText(categoryLabel) + ' could not load. Please try again shortly.</div>';
     box.classList.add("visible");
     toast("Nearby places could not connect right now. Please try again shortly.");
     return;
   }
-  state.nearbyMarkers.forEach(marker=>marker.remove());
-  state.nearbyMarkers=[];
-  state.nearbyPlaces=(data.elements||[]).map(item=>{
-    const tags=item.tags||{};
-    const latitude=Number(item.lat??item.center?.lat);
-    const longitude=Number(item.lon??item.center?.lon);
-    const name=tags.name||tags.brand||tags.operator||categoryLabel;
-    const address=[tags["addr:housenumber"],tags["addr:street"],tags["addr:suburb"],tags["addr:city"]].filter(Boolean).join(" ");
-    return {
-      lat:latitude,
-      lon:longitude,
+  state.nearbyMarkers.forEach(marker => marker.remove());
+  state.nearbyMarkers = [];
+  const unique = new Map();
+  (data.elements || []).forEach(item => {
+    const tags = item.tags || {};
+    const latitude = Number(item.lat ?? item.center?.lat);
+    const longitude = Number(item.lon ?? item.center?.lon);
+    const name = String(tags.name || tags.brand || "").trim();
+    if (!name || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
+    const distanceKm = distanceBetweenPlaces(center, { lat: latitude, lon: longitude });
+    if (distanceKm > radiusKm) return;
+    const address = [tags["addr:street"], tags["addr:suburb"], tags["addr:city"]].filter(Boolean).join(", ");
+    const place = {
+      lat: latitude,
+      lon: longitude,
       name,
-      display_name:address||[name,tags["addr:city"],tags["addr:country"]].filter(Boolean).join(", "),
+      display_name: address || name,
+      distanceKm,
       tags
     };
-  }).filter(item=>Number.isFinite(item.lat)&&Number.isFinite(item.lon)&&item.name);
-  state.nearbyPlaces.forEach(place=>{
-    const el=document.createElement("button");
-    el.type="button";
-    el.className="nearby-map-marker";
-    el.textContent="•";
-    el.title=place.name;
-    el.addEventListener("click",()=>showSelected(place));
-    state.nearbyMarkers.push(new maplibregl.Marker({element:el,anchor:"center"}).setLngLat([place.lon,place.lat]).addTo(state.map));
+    const key = name.toLowerCase().replace(/\s+/g, " ") + "|" + latitude.toFixed(4) + "|" + longitude.toFixed(4);
+    const existing = unique.get(key);
+    if (!existing || distanceKm < existing.distanceKm) unique.set(key, place);
   });
-  if(state.nearbyPlaces.length) {
-    renderResults(state.nearbyPlaces);
-    const bounds=new maplibregl.LngLatBounds();
-    state.nearbyPlaces.forEach(place=>bounds.extend([place.lon,place.lat]));
-    state.map.fitBounds(bounds,{padding:90,maxZoom:15,duration:750});
-    toast(state.nearbyPlaces.length+" nearby places found.");
+  state.nearbyPlaces = [...unique.values()]
+    .sort((a, b) => a.distanceKm - b.distanceKm)
+    .slice(0, 4);
+  state.nearbyPlaces.forEach(place => {
+    const el = document.createElement("button");
+    el.type = "button";
+    el.className = "nearby-map-marker";
+    el.textContent = "•";
+    el.title = place.name;
+    el.setAttribute("aria-label", place.name);
+    el.addEventListener("click", () => showSelected(place));
+    state.nearbyMarkers.push(new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([place.lon, place.lat]).addTo(state.map));
+  });
+  renderNearbyResults(state.nearbyPlaces, categoryLabel);
+  if (state.nearbyPlaces.length) {
+    const bounds = new maplibregl.LngLatBounds();
+    state.nearbyPlaces.forEach(place => bounds.extend([place.lon, place.lat]));
+    state.map.fitBounds(bounds, { padding: 90, maxZoom: 15, duration: 750 });
+    toast(state.nearbyPlaces.length + " closest named " + categoryLabel + " found within 5 km.");
   } else {
-    box.innerHTML='<div class="search-empty">No nearby '+escapeText(categoryLabel)+' found within 5 km. Try another category or move the map.</div>';
-    box.classList.add("visible");
-    toast("No nearby places found within 5 km.");
+    toast("No named " + categoryLabel + " found within 5 km.");
   }
 }
-
 function setMapView(view) {
   if (!state.map || state.layer === view) return;
   state.layer = view;
