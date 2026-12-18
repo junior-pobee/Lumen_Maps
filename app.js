@@ -124,7 +124,7 @@ function ensureMapEnhancements() {
         "symbol-sort-key": ["to-number", ["get", "rank"], 99]
       },
       paint: {
-        "text-color": "#737b85"
+        "text-color": "#626b75"
       }
     },
     {
@@ -152,8 +152,8 @@ function ensureMapEnhancements() {
           ["hospital", "clinic", "doctors", "pharmacy", "healthcare"], "#d64b4b",
           ["park", "garden", "nature_reserve", "wood"], "#398653",
           ["shop", "supermarket", "mall", "restaurant", "cafe", "fast_food", "hotel", "tourism"], "#d98232",
-          ["school", "college", "university", "library", "bus_stop", "station", "airport"], "#55a9d6",
-          "#737b85"
+          ["school", "college", "university", "library", "bus_stop", "station", "airport"], "#626b75",
+          "#626b75"
         ]
       }
     },
@@ -175,7 +175,7 @@ function ensureMapEnhancements() {
         "text-ignore-placement": true
       },
       paint: {
-        "text-color": "#d98232"
+        "text-color": "#626b75"
       }
     },
     {
@@ -197,7 +197,7 @@ function ensureMapEnhancements() {
         "text-optional": false
       },
       paint: {
-        "text-color": "#269acb"
+        "text-color": "#626b75"
       }
     },
     {
@@ -215,7 +215,7 @@ function ensureMapEnhancements() {
         "text-ignore-placement": true
       },
       paint: {
-        "text-color": "#58b9df"
+        "text-color": "#626b75"
       }
     }
   ];
@@ -226,6 +226,11 @@ function ensureMapEnhancements() {
       console.warn("Lumen Maps place labels unavailable:", layer.id, error);
     }
   });
+  try {
+    addBuildingExtrusions();
+  } catch (error) {
+    console.warn("Lumen Maps 3D buildings unavailable:", error);
+  }
 }
 function initMap() {
   if (!window.maplibregl) {
@@ -309,7 +314,7 @@ function applySatelliteBase() {
     }, firstLayer);
   }
   state.map.getStyle().layers.forEach(layer => {
-    if (layer.type === "background" || layer.type === "fill" || layer.type === "fill-extrusion") {
+    if ((layer.type === "background" || layer.type === "fill" || layer.type === "fill-extrusion") && !["lumen-natural-greenery-v2", "lumen-building-extrusions"].includes(layer.id)) {
       state.map.setLayoutProperty(layer.id, "visibility", "none");
     }
   });
@@ -1299,7 +1304,15 @@ document.addEventListener("DOMContentLoaded", () => {
   $("weather-layer").addEventListener("click", toggleWeatherRadar);
   $("share-map").addEventListener("click", shareMap);
   $("coordinates-tool").addEventListener("click", () => { const point=state.map.getCenter(); toast(point.lat.toFixed(5)+"°, "+point.lng.toFixed(5)+"°"); });
-  $("terrain-view").addEventListener("click", () => { state.terrain=!state.terrain; state.map.easeTo({pitch:state.terrain?58:0,duration:650}); toast(state.terrain?"3D perspective enabled. Elevation data is not connected yet.":"Map perspective reset."); });
+  $("terrain-view").addEventListener("click", () => {
+    state.terrain=!state.terrain;
+    if (state.terrain) {
+      ensureMapEnhancements();
+      addBuildingExtrusions();
+    }
+    state.map.easeTo({pitch:state.terrain?58:0,duration:650});
+    toast(state.terrain?"3D perspective and available building models enabled.":"Map perspective reset.");
+  });
   $("satellite-view").addEventListener("click", () => setRasterView("satellite"));
   $("offline-info").addEventListener("click", () => toast("Offline region downloads need tile storage and provider licensing. Not available in this static build yet."));
   $("traffic-info").addEventListener("click", () => toast("Live traffic requires a traffic-data API key. No live traffic feed is connected yet."));
