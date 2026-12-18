@@ -76,7 +76,7 @@ button{color:inherit;cursor:pointer}
 .map-view-switch{display:flex;gap:7px;margin-top:12px}
 .view-option{flex:1;min-height:36px;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(255,255,255,.04);color:#9eb0c7;font-size:11px;font-weight:750}
 .view-option.active{border-color:rgba(50,158,255,.4);background:rgba(25,137,255,.16);color:#75c1ff}
-.sidebar-footer{display:flex;align-items:center;gap:8px;padding:12px 2px 3px;border-top:1px solid rgba(255,255,255,.08);color:#8192a8;font-size:10px}
+.sidebar-footer{display:flex;align-items:center;gap:8px;padding:12px 2px 3px;border-top:1px solid rgba(255,255,255,.08);color:#8192a8;font-size:10px}.install-app-button{margin-left:auto;flex:0 0 auto;padding:8px 11px;border:1px solid rgba(68,164,255,.38);border-radius:10px;background:rgba(22,137,255,.16);color:#8dcaff;font-size:10px;font-weight:800}
 .place-preview,.directions-card{position:absolute;left:14px;bottom:130px;z-index:12;width:min(370px,calc(100% - 28px));max-height:48dvh;overflow:auto;padding:18px;border:1px solid rgba(255,255,255,.14);border-radius:20px;background:rgba(8,19,35,.94);box-shadow:0 16px 45px rgba(0,0,0,.34);backdrop-filter:blur(25px)}
 .place-preview h3,.directions-heading h3{margin:7px 0 9px;font-size:19px;font-weight:850}
 .place-preview p,.route-summary{color:#aab9cc;font-size:12px;line-height:1.55;white-space:pre-line}
