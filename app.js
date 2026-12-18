@@ -773,6 +773,13 @@ function renderNearbyResults(places, categoryLabel) {
   });
   box.classList.add("visible");
 }
+function closeNearbyModal() {
+  $("nearby-modal").classList.add("hidden");
+  document.body.classList.remove("nearby-modal-open");
+  $("sidebar").classList.remove("nearby-sidebar-hidden");
+  $("explore-fab").classList.remove("nearby-sidebar-hidden");
+  if (state.map) requestAnimationFrame(() => state.map.resize());
+}
 async function findNearby(category) {
   if (!state.map || !state.map.isStyleLoaded()) {
     toast("The map is still loading. Try nearby places again in a moment.");
@@ -803,14 +810,16 @@ async function findNearby(category) {
   };
   if (!filters[category]) return;
   const requestId = ++state.searchRequestId;
-  const input = $("search-input");
-  const box = $("search-results");
+  const box = $("nearby-modal-results");
   const categoryLabel = labels[category];
-  input.value = "Nearby " + categoryLabel;
-  box.innerHTML = '<div class="search-empty">Finding the closest ' + escapeText(categoryLabel) + ' within 5 km…</div>';
-  box.classList.add("visible");
-  $("sidebar").classList.remove("collapsed");
-  $("explore-fab").setAttribute("aria-expanded", "true");
+  $("nearby-modal-title").textContent = "Nearby " + categoryLabel;
+  $("nearby-modal-subtitle").textContent = "Within 5 km of your current location or selected map area";
+  box.innerHTML = '<div class="search-empty">Finding nearby ' + escapeText(categoryLabel) + '…</div>';
+  $("nearby-modal").classList.remove("hidden");
+  document.body.classList.add("nearby-modal-open");
+  $("sidebar").classList.add("nearby-sidebar-hidden");
+  $("explore-fab").classList.add("nearby-sidebar-hidden");
+  requestAnimationFrame(() => state.map.resize());
   toast("Finding the closest " + categoryLabel + "…");
   const query = '[out:json][timeout:25];(node' + filters[category] + '(around:5000,' + center.lat + ',' + center.lng + ');way' + filters[category] + '(around:5000,' + center.lat + ',' + center.lng + ');relation' + filters[category] + '(around:5000,' + center.lat + ',' + center.lng + '););out center tags 100;';
   const endpoints = [
@@ -848,7 +857,6 @@ async function findNearby(category) {
   if (!data) {
     console.warn("Lumen Maps nearby search failed:", lastError);
     box.innerHTML = '<div class="search-empty">Nearby ' + escapeText(categoryLabel) + ' could not load. Please try again shortly.</div>';
-    box.classList.add("visible");
     toast("Nearby places could not connect right now. Please try again shortly.");
     return;
   }
@@ -891,9 +899,6 @@ async function findNearby(category) {
   });
   renderNearbyResults(state.nearbyPlaces, categoryLabel);
   if (state.nearbyPlaces.length) {
-    const bounds = new maplibregl.LngLatBounds();
-    state.nearbyPlaces.forEach(place => bounds.extend([place.lon, place.lat]));
-    state.map.fitBounds(bounds, { padding: 90, maxZoom: 15, duration: 750 });
     toast(state.nearbyPlaces.length + " closest named " + categoryLabel + " found within 5 km.");
   } else {
     toast("No named " + categoryLabel + " found within 5 km.");
@@ -996,6 +1001,9 @@ function bindEvents() {
   $("view-city").addEventListener("click", () => setMapView("realistic"));
   document.querySelectorAll("[data-mode]").forEach(button => button.addEventListener("click", () => setMode(button.dataset.mode)));
   document.querySelectorAll("[data-category]").forEach(button => button.addEventListener("click", () => findNearby(button.dataset.category)));
+  $("nearby-modal-close").addEventListener("click", closeNearbyModal);
+  $("nearby-modal").addEventListener("click", event => { if (event.target === $("nearby-modal")) closeNearbyModal(); });
+  document.addEventListener("keydown", event => { if (event.key === "Escape" && !$("nearby-modal").classList.contains("hidden")) closeNearbyModal(); });
 }
 document.addEventListener("DOMContentLoaded", () => {
   bindEvents();
