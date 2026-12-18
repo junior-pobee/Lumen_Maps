@@ -144,7 +144,8 @@ body.map-expanded-active .map-status{top:18px}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition-duration:.01ms!important;scroll-behavior:auto!important}}
 
 #map{background:#26384f}
-#map canvas{filter:none}
+#map canvas{filter:brightness(1.16) contrast(1.06) saturate(1.18)}
+.map-vignette{background:linear-gradient(180deg,rgba(4,12,25,.08),transparent 18%,transparent 78%,rgba(4,12,25,.08))}
 .sidebar{z-index:20}
 .sidebar.collapsed{height:auto;max-height:90px;left:0;right:0;bottom:0;padding:0 78px max(15px,env(safe-area-inset-bottom)) 12px;border:0;border-radius:0;background:linear-gradient(180deg,transparent,rgba(3,10,20,.22));box-shadow:none;backdrop-filter:none;overflow:visible}
 .sidebar.collapsed .sheet-handle,.sidebar.collapsed .sheet-content{display:none}
