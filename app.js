@@ -70,10 +70,9 @@ function ensureMapEnhancements() {
     console.warn("Lumen Maps 3D buildings unavailable:", error);
   }
   try {
-    const sourceLayers = new Set((state.map.getStyle()?.sources?.openmaptiles?.url || "").includes("openmaptiles") ? ["landcover", "transportation", "waterway"] : []);
     const styleLayers = state.map.getStyle()?.layers || [];
     const hasSourceLayer = name => styleLayers.some(layer => layer.source === "openmaptiles" && layer["source-layer"] === name);
-    if (sourceLayers.has("landcover") && hasSourceLayer("landcover") && !state.map.getLayer("lumen-natural-greenery")) {
+    if (hasSourceLayer("landcover") && !state.map.getLayer("lumen-natural-greenery")) {
       state.map.addLayer({
         id: "lumen-natural-greenery",
         type: "fill",
@@ -88,7 +87,7 @@ function ensureMapEnhancements() {
         }
       }, firstSymbol);
     }
-    if (sourceLayers.has("transportation") && hasSourceLayer("transportation") && !state.map.getLayer("lumen-path-network")) {
+    if (hasSourceLayer("transportation") && !state.map.getLayer("lumen-path-network")) {
       state.map.addLayer({
         id: "lumen-path-network",
         type: "line",
@@ -105,7 +104,7 @@ function ensureMapEnhancements() {
         }
       }, firstSymbol);
     }
-    if (sourceLayers.has("waterway") && hasSourceLayer("waterway") && !state.map.getLayer("lumen-waterway-lines")) {
+    if (hasSourceLayer("waterway") && !state.map.getLayer("lumen-waterway-lines")) {
       state.map.addLayer({
         id: "lumen-waterway-lines",
         type: "line",
