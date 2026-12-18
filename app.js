@@ -227,12 +227,12 @@ function makeMarker() {
   const element = document.createElement("div");
   element.className = "lumen-location-marker";
   element.setAttribute("aria-label", "Location marker");
-  element.innerHTML = '<svg viewBox="0 0 40 48" aria-hidden="true"><path d="M20 2.5C10.6 2.5 3 10.1 3 19.5c0 12.2 17 26 17 26s17-13.8 17-26C37 10.1 29.4 2.5 20 2.5Z" fill="#f02d3a" stroke="#fff" stroke-width="3"/><circle cx="20" cy="19.5" r="6.2" fill="#fff" stroke="#a90e1b" stroke-width="1.5"/></svg>';
+  element.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#f02d3a" stroke="#fff" stroke-width="2.5"/><circle cx="12" cy="12" r="3" fill="#fff"/></svg>';
   return element;
 }
 function setMarker(place) {
   if (state.marker) state.marker.remove();
-  state.marker = new maplibregl.Marker({ element: makeMarker(), anchor: "bottom" })
+  state.marker = new maplibregl.Marker({ element: makeMarker(), anchor: "center" })
     .setLngLat([Number(place.lon), Number(place.lat)])
     .addTo(state.map);
 }
@@ -448,7 +448,7 @@ function updateUserLocation(position, forceCenter = false) {
   if (!state.userMarker) {
     const element = makeMarker();
     element.dataset.userLocation = "true";
-    state.userMarker = new maplibregl.Marker({ element, anchor: "bottom" }).setLngLat([place.lon, place.lat]).addTo(state.map);
+    state.userMarker = new maplibregl.Marker({ element, anchor: "center" }).setLngLat([place.lon, place.lat]).addTo(state.map);
   } else {
     state.userMarker.setLngLat([place.lon, place.lat]);
   }
